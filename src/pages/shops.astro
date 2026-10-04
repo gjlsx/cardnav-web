@@ -7,6 +7,9 @@ import PublicPage from '../layouts/PublicPage.astro';
 import DataTable from '../components/DataTable.astro';
 import DataTableHeaderControl from '../components/DataTableHeaderControl.astro';
 import DataTableHeader from '../components/DataTableHeader.astro';
+import DataTableCell from '../components/DataTableCell.astro';
+import { serializeJsonForHtml } from '../json-for-html.js';
+import { selectShopProducts } from '../shop-product-filter.js';
 import { officialPricePathname } from '../official-price.js';
 import { buildSeoContext } from '../seo.js';
 import { quickPlanGatewayFamilyName, quickPlanGatewayPath, quickPlanSearchSeoPath, quickPlanSearchTerms, type QuickPlanSearchTerm } from '../shop-plan-search.js';
@@ -15,7 +18,7 @@ import pageWidgetsScriptUrl from '../scripts/page-widgets.js?url';
 import { publicSiteUrl } from '../site.js';
 import shopsMerchantViewScriptUrl from '../scripts/shops-merchant-view.js?url';
 import sponsorBadgeScriptUrl from '../scripts/sponsor-badge.js?url';
-import { packShopProductsData } from '../shop-products-data.js';
+import { packShopProductsData, shopProductPriceUnit, shopProductRefreshTime } from '../shop-products-data.js';
 import { loadOfficialPriceCatalog, loadShopProductsData, loadPopularSearchTerms } from '../store.js';
 
 type Props = {
@@ -27,9 +30,13 @@ const t = Astro.locals.messages;
 const linkTo = Astro.locals.localizePath;
 const requestUrl = new URL(Astro.request.url);
 const seoSearchTerm = Astro.props.seoSearchTerm ?? null;
-const initialSearchQuery = seoSearchTerm?.query ?? requestUrl.searchParams.get('q')?.trim() ?? '';
+const initialSearchQuery = requestUrl.searchParams.get('q')?.trim() ?? seoSearchTerm?.query ?? '';
 const initialCatalogTarget = requestUrl.searchParams.get('target')?.trim() ?? '';
-const seoSearchPageMeta = seoSearchTerm
+const initialShowSoldOut = requestUrl.searchParams.get('showSoldOut') === '1';
+const initialMatchCategory = requestUrl.searchParams.get('matchCategory') === '1';
+const initialPriceMin = requestUrl.searchParams.get('priceMin')?.trim() ?? '';
+const initialPriceMax = requestUrl.searchParams.get('priceMax')?.trim() ?? '';
+const seoSearchPageMeta = seoSearchTerm && initialSearchQuery === seoSearchTerm.query
   ? buildShopSearchPageMeta(seoSearchTerm.label, {
       searchResultsTitle: t.shops.searchResultsTitle,
       searchResultsDescription: t.shops.searchResultsDescription,
@@ -40,8 +47,20 @@ const pageDescription = seoSearchPageMeta?.pageDescription ?? t.shops.seoDescrip
 const heroTitle = seoSearchPageMeta?.heroTitle ?? t.shops.title;
 const heroDescription = seoSearchPageMeta?.heroDescription ?? t.shops.description;
 const seoPathname = seoSearchTerm ? quickPlanSearchSeoPath(seoSearchTerm) : '/shops';
-const hasNonCanonicalQuery = !seoSearchTerm && requestUrl.search.length > 0;
-const data = await loadShopProductsData({ productLimit: initialProductLimitValue, inStockOnly: true, target: initialCatalogTarget });
+const hasNonCanonicalQuery = requestUrl.search.length > 0;
+// Filter complete aggregates before limiting the server-rendered first batch.
+const fullData = await loadShopProductsData({ target: initialCatalogTarget });
+const matchedProducts = selectShopProducts(fullData.products, {
+  query: initialSearchQuery, showSoldOut: initialShowSoldOut, matchCategory: initialMatchCategory,
+  priceMin: initialPriceMin, priceMax: initialPriceMax,
+});
+const renderedProducts = matchedProducts.slice(0, initialProductLimitValue);
+const hasInitialFilters = Boolean(initialSearchQuery || initialShowSoldOut || initialMatchCategory || initialPriceMin || initialPriceMax);
+// Filtered views already need complete client data for changing/clearing filters.
+// Keep the unfiltered page's bounded bootstrap and existing deferred API.
+const data = hasInitialFilters ? fullData : {
+  ...fullData, products: renderedProducts, isPartial: fullData.products.length > renderedProducts.length,
+};
 const popularSearchResult = await loadPopularSearchTerms(10, [...t.home.presetPopularSearchTerms]);
 const officialPriceCatalog = await loadOfficialPriceCatalog();
 const popularSearchTerms = popularSearchResult.terms;
@@ -58,25 +77,6 @@ const initialGatewayTipLabel = initialGatewayTipPath
   ? t.shops.gatewayTip.replace('{term}', seoSearchTerm ? quickPlanGatewayFamilyName(seoSearchTerm) : '')
   : '';
 const hasInitialQuickPlanTip = Boolean(initialOfficialPricePath || initialGatewayTipPath);
-const renderedProducts = data.products.map(product => ({
-  categoryName: product.categoryName,
-  name: product.name,
-  priceNumber: typeof product.priceNumber === 'number' ? product.priceNumber : null,
-  priceUnit: typeof product.priceUnit === 'string' ? product.priceUnit : null,
-  productUrl: product.productUrl,
-  stock: product.stock,
-  inStock: product.inStock,
-  refreshedAt: product.refreshedAt || null,
-  refreshTime: product.refreshTime || '',
-  clickCount: product.clickCount || 0,
-  siteId: product.siteId || '',
-  siteName: product.siteName || '',
-  siteUrl: product.siteUrl || '',
-  siteProductRefreshSuccessAt: product.siteProductRefreshSuccessAt || null,
-  siteProductRefreshSuccessTime: product.siteProductRefreshSuccessTime || '',
-  siteScore: product.siteScore || 0,
-  score: product.score || 0,
-}));
 const shopBreadcrumbs = seoSearchTerm
   ? [
       { name: t.shops.title, pathname: '/shops' },
@@ -98,15 +98,6 @@ const seo = buildSeoContext({
   noindex: hasNonCanonicalQuery,
   breadcrumbs: shopBreadcrumbs,
   listItems: shopListItems,
-  locale: Astro.locals.locale,
-});
-const normalSeo = buildSeoContext({
-  baseUrl: publicSiteUrl,
-  pathname: '/shops',
-  title: t.shops.seoTitle,
-  description: t.shops.seoDescription,
-  imagePath: '/og-cardnav.webp',
-  type: 'website',
   locale: Astro.locals.locale,
 });
 
@@ -144,7 +135,7 @@ const shopsScriptMessages = {
   partnershipLinkLabel: t.sponsors.partnershipLinkLabel,
   inStock: t.labels.inStock,
   soldOut: t.labels.soldOut,
-  defaultPageTitle: normalSeo.pageTitle,
+  defaultPageTitle: `${t.shops.seoTitle} - ${t.seo.titleSuffix}`,
   defaultHeroTitle: t.shops.title,
   defaultHeroDescription: t.shops.description,
   shopsPath: linkTo('/shops'),
@@ -187,16 +178,14 @@ const merchantSortColumns = [
   { key: 'lastProductRefreshSuccessAt', type: 'number', label: t.labels.latestRefresh },
 ] satisfies SortColumn[];
 const rightAlignedMerchantColumns = new Set(['productCount', 'siteScore']);
-const shopProductsJsonValue = JSON.stringify(packShopProductsData({
+const renderedShopData = packShopProductsData({
   ...data,
+  products: renderedProducts,
   initialProductLimit: initialProductLimitValue,
-})).replace(/[<>&\u2028\u2029]/g, character => ({
-  '<': '\\u003c',
-  '>': '\\u003e',
-  '&': '\\u0026',
-  '\u2028': '\\u2028',
-  '\u2029': '\\u2029',
-})[character] || character);
+});
+const shopProductsJsonValue = serializeJsonForHtml(hasInitialFilters
+  ? packShopProductsData({ ...data, initialProductLimit: initialProductLimitValue })
+  : renderedShopData);
 ---
 
 <PublicPage activeNav="shops" {...seo}>
@@ -258,19 +247,19 @@ const shopProductsJsonValue = JSON.stringify(packShopProductsData({
           </div>
           <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
             <label class="label cursor-pointer flex items-center gap-1 text-sm p-0">
-              <input id="showSoldOutFilter" name="showSoldOut" value="1" type="checkbox" class="checkbox checkbox-primary checkbox-xs cursor-pointer" />
+              <input id="showSoldOutFilter" name="showSoldOut" value="1" type="checkbox" checked={initialShowSoldOut} class="checkbox checkbox-primary checkbox-xs cursor-pointer" />
               <span>{t.shops.showSoldOut}</span>
             </label>
             <label class="label cursor-pointer flex items-center gap-1 text-sm p-0">
-              <input id="matchCategoryFilter" name="matchCategory" value="1" type="checkbox" class="checkbox checkbox-primary checkbox-xs cursor-pointer" />
+              <input id="matchCategoryFilter" name="matchCategory" value="1" type="checkbox" checked={initialMatchCategory} class="checkbox checkbox-primary checkbox-xs cursor-pointer" />
               <span>{t.shops.matchCategory}</span>
             </label>
             <div class="flex flex-wrap items-center gap-x-1 gap-y-1">
               <span class="text-sm text-base-content/80">{t.labels.price}</span>
               <button id="priceFilterHelp" type="button" class="inline-help-button" aria-label={t.shops.priceFilterHint} data-inline-help data-tip={t.shops.priceFilterHint}>i</button>
-              <input id="priceMin" name="priceMin" type="number" min="0" step="0.01" inputmode="decimal" class="input input-bordered input-sm w-24" placeholder={t.shops.minPrice} autocomplete="off" />
+              <input id="priceMin" name="priceMin" value={initialPriceMin} type="number" min="0" step="0.01" inputmode="decimal" class="input input-bordered input-sm w-24" placeholder={t.shops.minPrice} autocomplete="off" />
               <span class="text-xs text-base-content/40">~</span>
-              <input id="priceMax" name="priceMax" type="number" min="0" step="0.01" inputmode="decimal" class="input input-bordered input-sm w-24" placeholder={t.shops.maxPrice} autocomplete="off" />
+              <input id="priceMax" name="priceMax" value={initialPriceMax} type="number" min="0" step="0.01" inputmode="decimal" class="input input-bordered input-sm w-24" placeholder={t.shops.maxPrice} autocomplete="off" />
             </div>
           </div>
         </div>
@@ -348,6 +337,7 @@ const shopProductsJsonValue = JSON.stringify(packShopProductsData({
         tbodyId="flatProductRows"
         emptyId="productEmptyState"
         emptyText={t.shops.productEmptyState}
+        emptyHidden={renderedProducts.length > 0}
         loadMoreId="flatProductProgressiveLoad"
         loadingId="flatProductLoadSummary"
         loadingText={t.labels.loading}
@@ -371,6 +361,31 @@ const shopProductsJsonValue = JSON.stringify(packShopProductsData({
             />
           ))}
         </Fragment>
+        {renderedProducts.map((product, index) => (
+          <tr class="flat-product-row">
+            <th scope="row" class="flat-row-index data-table-sequence-cell" data-label={t.labels.sequence}>{index + 1}</th>
+            <DataTableCell label={t.labels.product} class="flat-product-cell">
+              <div class="cell-inline"><span class="product-text">{product.name}</span></div>
+              {(product.platform || product.productType || product.isSample) && (
+                <div class="reference-product-meta">
+                  {product.platform && <span class="reference-product-chip reference-product-chip-platform">{product.platform}</span>}
+                  {product.productType && <span class="reference-product-chip reference-product-chip-type">{product.productType}</span>}
+                  {product.isSample && <span class="reference-product-chip reference-product-chip-sample">{t.shops.referenceSample}</span>}
+                </div>
+              )}
+            </DataTableCell>
+            <DataTableCell label={t.labels.price} class="flat-price-cell" align="right">
+              {typeof product.priceNumber === 'number' && Number.isFinite(product.priceNumber) ? `${shopProductPriceUnit(renderedShopData, renderedShopData.p[index]) ?? ''}${product.priceNumber}` : ''}
+            </DataTableCell>
+            <DataTableCell label={t.labels.stock} class="flat-status-cell" align="right">
+              <span class={product.inStock ? 'stock-badge-in-stock' : 'stock-badge-sold-out'}>
+                {typeof product.stock === 'number' && product.stock > 0 ? product.stock : product.inStock ? t.labels.inStock : t.labels.soldOut}
+              </span>
+              {typeof product.channelCount === 'number' && <span class="reference-channel-count">{t.shops.channelAvailability} {product.availableChannelCount == null ? product.channelCount : `${product.availableChannelCount}/${product.channelCount}`}</span>}
+            </DataTableCell>
+            <DataTableCell label={t.labels.latestRefresh} class="flat-refresh-cell">{shopProductRefreshTime(renderedShopData.p[index])}</DataTableCell>
+          </tr>
+        ))}
       </DataTable>
     </div>
 
@@ -459,7 +474,7 @@ const shopProductsJsonValue = JSON.stringify(packShopProductsData({
   </dialog>
 
   <script is:inline type="application/json" id="shop-products-data" set:html={shopProductsJsonValue}></script>
-  <script is:inline type="application/json" id="shops-messages" set:html={JSON.stringify(shopsScriptMessages)}></script>
+  <script is:inline type="application/json" id="shops-messages" set:html={serializeJsonForHtml(shopsScriptMessages)}></script>
   <script is:inline slot="scripts" src={sponsorBadgeScriptUrl}></script>
   <script is:inline slot="scripts" defer src={pageWidgetsScriptUrl}></script>
   <script>

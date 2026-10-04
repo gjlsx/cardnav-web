@@ -1,0 +1,70 @@
+{
+  "verifiedAt": "2026-10-04T22:30:41.740Z",
+  "builtServer": true,
+  "results": [
+    {
+      "pathname": "/shops",
+      "status": 200,
+      "rows": 100,
+      "jsonldItems": 20,
+      "robots": "index,follow"
+    },
+    {
+      "pathname": "/en/shops",
+      "status": 200,
+      "rows": 100,
+      "jsonldItems": 20,
+      "robots": "index,follow"
+    },
+    {
+      "pathname": "/shops/gpt-plus",
+      "status": 200,
+      "rows": 3,
+      "jsonldItems": 3,
+      "robots": "index,follow"
+    },
+    {
+      "pathname": "/en/shops/claude-pro",
+      "status": 200,
+      "rows": 7,
+      "jsonldItems": 7,
+      "robots": "index,follow"
+    },
+    {
+      "pathname": "/shops?q=no-matching-product-xyz",
+      "status": 200,
+      "rows": 0,
+      "jsonldItems": 0,
+      "robots": "noindex,follow"
+    },
+    {
+      "pathname": "/shops?q=%28",
+      "status": 200,
+      "rows": 0,
+      "jsonldItems": 0,
+      "robots": "noindex,follow"
+    },
+    {
+      "pathname": "/shops/gpt-plus?q=Claude%20Pro",
+      "status": 200,
+      "rows": 7,
+      "jsonldItems": 7,
+      "robots": "noindex,follow"
+    },
+    {
+      "pathname": "/sitemap-static.xml",
+      "status": 200,
+      "entrances": 4
+    },
+    {
+      "pathname": "/sitemap.txt",
+      "status": 200,
+      "entrances": 4
+    },
+    {
+      "pathname": "/llms.txt",
+      "status": 200,
+      "entrances": 4
+    }
+  ]
+}

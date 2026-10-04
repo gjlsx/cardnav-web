@@ -11,6 +11,7 @@ import measurementScriptUrl from '../scripts/measurement.js?url';
 import { readMeasurementConfig } from '../measurement-config.js';
 import { headerAdTagEnabled, qqGroupNumber, sponsorUrl, telegramGroupUrl, xProfileUrl } from '../site.js';
 import { loadHomepageAnnouncement } from '../store.js';
+import { serializeJsonForHtml } from '../json-for-html.js';
 
 type Props = {
   activeNav?: string;
@@ -147,7 +148,7 @@ function navClickAttrs(targetPage: string, name: string) {
   <meta name="twitter:image" content={ogImageUrl} />
   <meta name="twitter:image:alt" content={ogImageAlt} />
   <title>{pageTitle}</title>
-  <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+  <script is:inline type="application/ld+json" set:html={serializeJsonForHtml(jsonLd)} />
   <slot name="head" />
   {headerAdTagEnabled && (
     <>

@@ -7,14 +7,9 @@ import { publicSitemapCacheControl } from '../public-data-cache.js';
 import { buildModelLeaderboardGroups } from '../model-leaderboard.js';
 import { buildOfficialPriceGroups } from '../official-price.js';
 import {
-  buildGatewayModelSeoRoutes,
-  buildGatewaySeoRoutes,
-  buildModelLeaderboardSeoRoutes,
-  buildOfficialPriceSeoRoutes,
   buildSitemapTxt,
-  getPublicSeoRoutes,
+  getPublicSeoRoutesForAllLocales,
   loadGuideArticles,
-  normalizePublicSeoRoutes,
 } from '../seo-routes.js';
 import { publicSiteUrl } from '../site.js';
 import { loadModelLeaderboards, loadOfficialPrices, loadGatewayModels, loadGatewaySites } from '../store.js';
@@ -30,13 +25,13 @@ export const GET: APIRoute = async () => {
   const officialPriceGroups = buildOfficialPriceGroups(officialPrices);
   const modelLeaderboardGroups = buildModelLeaderboardGroups(modelLeaderboards);
   const guideRoutesByLocale = new Map(guideRouteEntries);
-  const routes = normalizePublicSeoRoutes(supportedLocales.flatMap(locale => [
-    ...getPublicSeoRoutes(guideRoutesByLocale.get(locale) ?? [], locale),
-    ...buildOfficialPriceSeoRoutes(officialPriceGroups, locale),
-    ...buildModelLeaderboardSeoRoutes(modelLeaderboardGroups, locale),
-    ...buildGatewaySeoRoutes(gatewayData.sites, locale),
-    ...buildGatewayModelSeoRoutes(gatewayModelData.models, locale),
-  ]));
+  const routes = getPublicSeoRoutesForAllLocales({
+    guideRoutesByLocale,
+    officialPriceGroups,
+    modelLeaderboardGroups,
+    gatewaySites: gatewayData.sites,
+    gatewayModels: gatewayModelData.models,
+  });
   return new Response(buildSitemapTxt(publicSiteUrl, routes), {
     headers: {
       'content-type': 'text/plain; charset=utf-8',

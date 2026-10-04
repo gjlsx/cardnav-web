@@ -392,7 +392,7 @@ async function mysqlGatewaySiteRows(options: { slug?: string; modelId?: string; 
   return result.rows.map(mapMySqlGatewaySiteRow);
 }
 
-type ShopProductsOptions = { productLimit?: number; inStockOnly?: boolean; target?: string };
+type ShopProductsOptions = { productLimit?: number; target?: string };
 
 function applyCatalogTarget(products: PublicProductRow[], target: string | undefined) {
   const normalized = String(target || '').trim();

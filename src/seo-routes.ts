@@ -57,6 +57,12 @@ export function getStaticPublicSeoRoutes(locale: Locale = defaultLocale): Public
       changefreq: 'daily',
     },
     {
+      pathname: routePath('/ranking-reference', locale),
+      title: messages.nav.modelLeaderboard,
+      description: `${messages.leaderboard.seoDescription} ${messages.llmGateway.seoDescription}`,
+      changefreq: 'daily',
+    },
+    {
       pathname: routePath('/official-price', locale),
       title: messages.officialPrice.seoTitle,
       description: messages.officialPrice.seoDescription,
@@ -85,6 +91,12 @@ export function getStaticPublicSeoRoutes(locale: Locale = defaultLocale): Public
       title: messages.nav.guide,
       description: messages.guide.seoDescription,
       changefreq: 'weekly',
+    },
+    {
+      pathname: routePath('/partnership', locale),
+      title: messages.nav.partnership,
+      description: messages.llmGateway.sponsoredSectionDescription,
+      changefreq: 'monthly',
     },
     {
       pathname: routePath('/about', locale),
@@ -302,6 +314,28 @@ function escapeXml(input: string) {
   });
 }
 
+/** 无时区的采集日期只声明日历日期，不推断来源未提供的 UTC 时间。 */
+export function toSitemapLastmod(input: string | null | undefined) {
+  if (!input) return undefined;
+  const value = input.trim();
+  const match = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}):(\d{2})(\.\d+)?(Z|[+-]\d{2}:\d{2})?)?$/u.exec(value);
+  if (!match) return undefined;
+  const [, yearText, monthText, dayText, hourText, minuteText, secondText, , zone] = match;
+  const year = Number(yearText);
+  const month = Number(monthText);
+  const day = Number(dayText);
+  const leapYear = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const daysInMonth = [31, leapYear ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  if (year === 0 || month < 1 || month > 12 || day < 1 || day > daysInMonth[month - 1]) return undefined;
+  if (hourText !== undefined && (Number(hourText) > 23 || Number(minuteText) > 59 || Number(secondText) > 59)) return undefined;
+  if (zone && zone !== 'Z') {
+    const zoneHour = Number(zone.slice(1, 3));
+    const zoneMinute = Number(zone.slice(4, 6));
+    if (zoneHour > 14 || zoneMinute > 59 || (zoneHour === 14 && zoneMinute !== 0)) return undefined;
+  }
+  return zone ? value.replace(' ', 'T') : value.slice(0, 10);
+}
+
 function buildSitemapAlternateLinks(baseUrlInput: string, route: PublicSeoRoute, routesByRoutePathname: Map<string, PublicSeoRoute[]>) {
   const routePathname = getLocalePathInfo(route.pathname).routePathname;
   const routeGroup = routesByRoutePathname.get(routePathname) ?? [];
@@ -339,8 +373,9 @@ export function buildSitemapXml(baseUrlInput: string, routes = getPublicSeoRoute
         `    <loc>${escapeXml(resolvePublicUrl(baseUrlInput, route.pathname))}</loc>`,
         ...buildSitemapAlternateLinks(baseUrlInput, route, routesByRoutePathname),
       ];
-      if (route.lastmod) {
-        lines.push(`    <lastmod>${escapeXml(route.lastmod)}</lastmod>`);
+      const lastmod = toSitemapLastmod(route.lastmod);
+      if (lastmod) {
+        lines.push(`    <lastmod>${lastmod}</lastmod>`);
       }
       lines.push(`    <changefreq>${route.changefreq}</changefreq>`, '  </url>');
       return lines.join('\n');
@@ -356,8 +391,9 @@ export function buildSitemapIndexXml(baseUrlInput: string, entries: PublicSitema
         '  <sitemap>',
         `    <loc>${escapeXml(resolvePublicUrl(baseUrlInput, entry.pathname))}</loc>`,
       ];
-      if (entry.lastmod) {
-        lines.push(`    <lastmod>${escapeXml(entry.lastmod)}</lastmod>`);
+      const lastmod = toSitemapLastmod(entry.lastmod);
+      if (lastmod) {
+        lines.push(`    <lastmod>${lastmod}</lastmod>`);
       }
       lines.push('  </sitemap>');
       return lines.join('\n');

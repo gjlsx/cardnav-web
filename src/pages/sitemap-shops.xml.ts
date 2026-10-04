@@ -4,16 +4,9 @@
 import type { APIRoute } from 'astro';
 import { supportedLocales } from '../i18n/config.js';
 import { publicSitemapCacheControl } from '../public-data-cache.js';
-import { buildQuickPlanSearchSeoRoutes, buildShopSeoRoutes, buildSitemapXml, normalizePublicSeoRoutes } from '../seo-routes.js';
+import { buildQuickPlanSearchSeoRoutes, buildShopSeoRoutes, buildSitemapXml, normalizePublicSeoRoutes, toSitemapLastmod } from '../seo-routes.js';
 import { publicSiteUrl } from '../site.js';
 import { loadShopProductsData } from '../store.js';
-
-function toSitemapLastmod(value: string | null | undefined) {
-  if (!value) return undefined;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return undefined;
-  return date.toISOString().slice(0, 10);
-}
 
 export const GET: APIRoute = async () => {
   const shopProductsData = await loadShopProductsData({ productLimit: 1 });

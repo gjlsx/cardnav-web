@@ -1,8 +1,9 @@
 /*
  * 文件说明: 首页商品表格筛选、排序、收藏与商家分组懒渲染交互。
  */
-import { buildShopSearchQuery, matchesShopSearchQuery, prepareShopSearchQuery } from '../shop-search-query.js';
+import { prepareShopSearchQuery } from '../shop-search-query.js';
 import { buildShopSearchPageMeta } from '../shop-search-page-meta.js';
+import { createShopProductPredicate, compareShopProductPrices, priceValueForSort } from '../shop-product-filter.js';
 import {
   shopProductAvailableChannelCount,
   shopProductCategoryName,
@@ -152,34 +153,13 @@ function normalize(value) {
   return (value || '').trim().toLowerCase();
 }
 
-function currentSearchFieldOptions() {
-  return {
-    matchCategory: Boolean(matchCategoryFilter?.checked),
-    matchMerchant: false,
-  };
-}
-
-function buildActiveSearchQuery(value) {
-  return buildShopSearchQuery(value);
-}
-
-function matchesSearchQuery(rowEntry, query) {
-  return matchesShopSearchQuery(rowEntry, query, currentSearchFieldOptions());
-}
-
 function searchMatchedFlatRows() {
-  const query = buildActiveSearchQuery(searchFilter?.value || '');
-  const matchedRows = flatRows.filter(rowEntry => {
-    const showSoldOut = Boolean(showSoldOutFilter?.checked);
-    const priceMinValue = priceMin?.value.trim() || '';
-    const priceMaxValue = priceMax?.value.trim() || '';
-    const minPrice = parseBound(priceMinValue);
-    const maxPrice = parseBound(priceMaxValue);
-    const stockMatched = showSoldOut || rowEntry.inStock === 1;
-    const priceMatched = matchesPriceRange(rowEntry.priceValue, minPrice, maxPrice);
-    const queryMatched = matchesSearchQuery(rowEntry, query);
-    return stockMatched && priceMatched && queryMatched;
+  const matches = createShopProductPredicate({
+    query: searchFilter?.value || '', showSoldOut: Boolean(showSoldOutFilter?.checked),
+    matchCategory: Boolean(matchCategoryFilter?.checked),
+    priceMin: priceMin?.value.trim() || '', priceMax: priceMax?.value.trim() || '',
   });
+  const matchedRows = flatRows.filter(matches);
   return prioritizeFavoriteFlatRows(matchedRows);
 }
 
@@ -291,28 +271,6 @@ function prioritizeFavoriteFlatRows(rowEntries) {
   });
 }
 
-function parseStructuredPriceToCny(priceNumber, priceUnit) {
-  if (typeof priceNumber !== 'number' || !Number.isFinite(priceNumber)) return null;
-  const normalizedUnit = normalize(priceUnit);
-  if (!normalizedUnit) return null;
-  if (normalizedUnit === '¥' || normalizedUnit === '￥' || normalizedUnit === '元') return priceNumber;
-  if (normalizedUnit === '$' || normalizedUnit === 'usd') return priceNumber * 7;
-  return null;
-}
-
-function parseBound(value) {
-  const text = String(value).trim();
-  if (!text) return null;
-  const number = Number(text);
-  if (!Number.isFinite(number) || number < 0) return null;
-  return number;
-}
-
-function priceValueForSort(priceNumber, priceUnit) {
-  const price = parseStructuredPriceToCny(priceNumber, priceUnit);
-  return price === null ? -1 : price;
-}
-
 function productStockNumber(product) {
   const stock = Number(shopProductStock(product));
   return Number.isFinite(stock) && stock > 0 ? stock : null;
@@ -376,15 +334,6 @@ function buildFlatRows() {
       originalIndex: index,
     });
   });
-}
-
-function matchesPriceRange(priceValue, min, max) {
-  if (min === null && max === null) return true;
-  if (typeof priceValue !== 'number' || priceValue < 0) return false;
-
-  if (min !== null && priceValue < min) return false;
-  if (max !== null && priceValue > max) return false;
-  return true;
 }
 
 function syncFiltersFromUrl() {
@@ -895,12 +844,9 @@ async function applyFilters(options = {}) {
   const merchantTabActive = currentShopTab === 'merchants';
   const productQueryValue = searchFilter?.value.trim() || '';
   const merchantQueryValue = merchantSearchFilter?.value.trim() || '';
-  const query = buildActiveSearchQuery(productQueryValue);
   const showSoldOut = Boolean(showSoldOutFilter?.checked);
   const priceMinValue = priceMin?.value.trim() || '';
   const priceMaxValue = priceMax?.value.trim() || '';
-  const minPrice = parseBound(priceMinValue);
-  const maxPrice = parseBound(priceMaxValue);
   const normalizedMerchantQuery = normalize(merchantQueryValue);
   let visibleFlatProductCount = 0;
   let visibleMerchantCount = 0;
@@ -915,11 +861,7 @@ async function applyFilters(options = {}) {
     priceMinValue,
     priceMaxValue,
   })) {
-    const wasPartial = shopProductsDataIsPartial();
     await loadShopProductsDataFromApi();
-    if (wasPartial && !shopProductsDataIsPartial()) {
-      return;
-    }
   }
 
   merchantGroupedView.hidden = !merchantTabActive;
@@ -1109,11 +1051,7 @@ function sortFlatProductRows(button) {
     const multiplier = currentFlatSort.direction === 'asc' ? 1 : -1;
     sortedRows.sort((left, right) => {
       if (currentFlatSort.key === 'priceValue') {
-        const leftMissing = typeof left.priceValue !== 'number' || left.priceValue < 0;
-        const rightMissing = typeof right.priceValue !== 'number' || right.priceValue < 0;
-        if (leftMissing && !rightMissing) return 1;
-        if (!leftMissing && rightMissing) return -1;
-        if (leftMissing && rightMissing) return left.originalIndex - right.originalIndex;
+        return compareShopProductPrices(left, right, currentFlatSort.direction);
       }
       const leftValue = flatRowValue(left, currentFlatSort.key, currentFlatSort.type);
       const rightValue = flatRowValue(right, currentFlatSort.key, currentFlatSort.type);
@@ -1167,13 +1105,12 @@ function updateMerchantSortButtons() {
 }
 
 function replaceShopProductsData(nextShopProductsData) {
-  if (!nextShopProductsData || !Array.isArray(nextShopProductsData.p) || !Array.isArray(nextShopProductsData.s)) return;
+  if (!nextShopProductsData || !Array.isArray(nextShopProductsData.p) || !Array.isArray(nextShopProductsData.s)) return false;
 
   shopProductsData = {
     ...nextShopProductsData,
     x: 0,
   };
-  isShopProductsDataLoading = false;
   if (merchantViewModule) {
     merchantViewModule.resetMerchantViewState();
   }
@@ -1181,11 +1118,11 @@ function replaceShopProductsData(nextShopProductsData) {
   currentFlatRows = flatRows;
   if (flatProductRowsContainer) flatProductRowsContainer.replaceChildren();
   favoriteButtons = [];
-  applyFilters();
+  return true;
 }
 
 async function loadShopProductsDataFromApi() {
-  if (!shopProductsDataIsPartial()) return;
+  if (!shopProductsDataIsPartial()) return true;
   if (shopProductsDataLoadPromise) return shopProductsDataLoadPromise;
 
   shopProductsDataLoadPromise = (async () => {
@@ -1198,18 +1135,12 @@ async function loadShopProductsDataFromApi() {
       const target = String(shopsMessages.catalogTarget || '').trim();
       const endpoint = target ? `/api/shop-products.json?target=${encodeURIComponent(target)}` : '/api/shop-products.json';
       const response = await fetch(endpoint, { headers: { accept: 'application/json' } });
-      if (!response.ok) {
-        isShopProductsDataLoading = false;
-        await applyFilters();
-        return;
-      }
-      isShopProductsDataLoading = false;
-      replaceShopProductsData(await response.json());
+      if (!response.ok) return false;
+      return replaceShopProductsData(await response.json());
     } catch (_error) {
-      isShopProductsDataLoading = false;
-      await applyFilters();
-      // SSR rows remain usable when the API request fails.
+      return false;
     } finally {
+      isShopProductsDataLoading = false;
       shopProductsDataLoadPromise = null;
     }
   })();

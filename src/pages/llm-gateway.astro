@@ -12,6 +12,7 @@ import DataTableHeader from '../components/DataTableHeader.astro';
 import { collectFilterOptions, uniqueLabels } from '../gateway-display.js';
 import { splitGatewaySiteRanking } from '../gateway-ranking.js';
 import { buildSeoContext } from '../seo.js';
+import { serializeJsonForHtml } from '../json-for-html.js';
 import { gatewaySubmissionEmail, publicSiteUrl, telegramGroupUrl } from '../site.js';
 import { loadGatewayModels, loadGatewaySites } from '../store.js';
 import dataTableScriptUrl from '../scripts/data-table.js?url';
@@ -35,7 +36,7 @@ const seo = buildSeoContext({
   title: t.llmGateway.seoTitle,
   description: t.llmGateway.seoDescription,
   imagePath: '/og-cardnav.webp',
-  type: 'website',
+  type: 'webpage',
   locale: Astro.locals.locale,
 });
 
@@ -324,8 +325,8 @@ const gatewayMailto = `mailto:${gatewaySubmissionEmail}?subject=${encodeURICompo
     </div>
     <form method="dialog" class="modal-backdrop"><button type="submit" aria-label={t.llmGateway.closeSubmitBackdrop}>{t.llmGateway.closeSubmitDialog}</button></form>
   </dialog>
-  <script is:inline slot="scripts" type="application/json" id="gateway-home-config" set:html={JSON.stringify(gatewayHomeConfig)}></script>
-  <script is:inline slot="scripts" type="application/json" id="gateway-submit-messages" set:html={JSON.stringify({ locale: Astro.locals.locale, submit: t.submit, gateway: { selectPaymentMethods: t.llmGateway.selectPaymentMethods, paymentMethodSeparator: t.llmGateway.paymentMethodSeparator } })}></script>
+  <script is:inline slot="scripts" type="application/json" id="gateway-home-config" set:html={serializeJsonForHtml(gatewayHomeConfig)}></script>
+  <script is:inline slot="scripts" type="application/json" id="gateway-submit-messages" set:html={serializeJsonForHtml({ locale: Astro.locals.locale, submit: t.submit, gateway: { selectPaymentMethods: t.llmGateway.selectPaymentMethods, paymentMethodSeparator: t.llmGateway.paymentMethodSeparator } })}></script>
   <script is:inline slot="scripts" src={sponsorBadgeScriptUrl}></script>
   <script is:inline slot="scripts" defer src={dataTableScriptUrl}></script>
   <script is:inline slot="scripts" defer src={pageWidgetsScriptUrl}></script>

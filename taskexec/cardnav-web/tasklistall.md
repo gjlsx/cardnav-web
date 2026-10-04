@@ -14,4 +14,4 @@
 | tasklist09070820.md | 2609070820 | wind | archived | docs/backuptask/ | AIGATE 关联文档一致性自动收尾（1/1 完成） |
 | tasklist09100118.md | 2609100118 | wind | archived | docs/backuptask/ | 外部榜单引用与最小计量；7/7 本机实现与验收完成，生产启用仍需单独批准 |
 | tasklist09122137.md | 2609122137 | wind | archived | docs/backuptask/ | AIGATE M1 中转站自然榜与赞助展示可信隔离；5/5 本机完成，未部署 |
-| tasklist10050042.md | 2610050042 | wind | active | ./ | AIGATE 单次批准来源刷新、raw 留本机、公开数据与当前构建发布 |
+| tasklist10050042.md | 2610050042 | wind | archived | docs/backuptask/ | AIGATE 单次批准来源刷新、raw 留本机、公开数据与当前构建发布；9/9 闭环，配置/恢复缺口另记 issue |

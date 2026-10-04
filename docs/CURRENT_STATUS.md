@@ -1,19 +1,19 @@
 ---
 scope: cardnav-web
-updated_at: 2026-09-11 16:42 Asia/Hong_Kong
+updated_at: 2026-10-05 05:02 Asia/Hong_Kong
 timezone: Asia/Hong_Kong
-tags: [aigate, strategy, roadmap, documentation, taskexec]
-summary: External leaderboard reference disclosure and a default-off local measurement foundation were implemented and locally verified; the 2026-09-10 code review repaired its remaining P1 acceptance gaps. Real-source onboarding, self-tests and production telemetry remain unapproved.
+tags: [aigate, roadmap, collection, deploy, taskexec]
+summary: Approved sources were captured locally and explicitly merged; only public data and the current build were published, preserving server-only submissions and excluding new raw. All 11 public snapshot hashes match local. Production canonical/origin TLS and full-backup restore parity remain follow-up issues; telemetry stays disabled.
 ---
 
 # Current Status
 
 ## Current product and approved direction
 
-- Brand/domain: **AIGATE**, [aigate.live](https://aigate.live/). Latest recorded release (2026-09-03) verified the legacy ai.lovemoney.live redirect; live availability was not rechecked for this documentation task.
+- Brand/domain: **AIGATE**, [aigate.live](https://aigate.live/). Latest release 2026-10-05: actual public Chrome HTTPS pages returned 200 and legacy `/llm-gateway?model=gpt` redirected 308 with path/query preserved. Default Python-client 403/TLS errors and direct-origin new-domain certificate failure are separate evidence, not successful HTTPS probes.
 - Product goal: credible AI purchasing decisions and measurable referrals. SEO/GEO are acquisition methods.
 - Monetization order: fixed sponsorship, labeled paid placement and advertising; then referrals to specified operator-owned gateway/commercial sites with affiliation disclosure.
-- Organic ranking and scoring remain independent of sponsorship or ownership. Transparent composite scoring is approved as a direction, but its formula and full UI separation still need implementation and verification.
+- Organic ranking and scoring remain independent of sponsorship or ownership. Gateway natural/sponsored split from tasklist09122137 is now deployed and locally/production verified within available data; no real sponsor=true gateway exists for browser branch coverage. Transparent composite scoring remains a direction, with formula/evidence still pending.
 - Priority innovations: purchasing assistant and merchant growth system. The primary metric is weekly qualified outbound-referral users after a credible comparison.
 - Current documents: [PRODUCT_STRATEGY](PRODUCT_STRATEGY.md) and [ROADMAP](ROADMAP.md). The historical August 31 strategy and combined roadmap were consolidated and removed by user request; Git retains their history.
 - September 8–9 review preserves those decisions: M0 minimum measurement and M1 core trust may progress together, while full scores and growth evidence are separate outputs. Qualified official-site referrals count equally; fixed sponsorship needs review, expiry/pause and delivery checks. [Design review](../taskexec/cardnav-web/docs/issues/ISSUE-005.md)
@@ -23,9 +23,9 @@ summary: External leaderboard reference disclosure and a default-off local measu
 
 ## Implemented foundation and remaining gaps
 
-- Public surfaces: standard-SKU shops, gateway/model details, official subscription references, ranking-reference tabs, help/tools, cooperation/submission, sponsor and community entries. Source supports Chinese, English and Russian with public language-switching entries; language quality/browser coverage was not retested in this documentation task.
+- Public surfaces: standard-SKU shops, gateway/model details, official subscription references, ranking-reference tabs, help/tools, cooperation/submission, sponsor and community entries. Chinese/English/Russian gateway switching and desktop/390px layouts passed actual local/public browser checks on October 5; some English/Russian reference copy remains Chinese.
 - September 3 added a shared back-to-top control and refreshed the allowlisted data through the existing local raw → merge/import → runtime/snapshot lifecycle.
-- Existing sponsor pinning and partial Umami/search/click events are reusable. They do not yet prove an independent organic/sponsored ranking product, qualified referral attribution, advertiser billing, recurring revenue or a merchant analytics system.
+- Gateway natural/sponsored ranking separation is implemented; existing sponsor pinning and partial Umami/search/click events remain reusable. They do not prove complete trust governance, qualified referral attribution, advertiser billing, recurring revenue or a merchant analytics system.
 - No verified traffic/Search Console baseline, GEO citation trend, new composite-score method, owned-site asset list or revenue baseline is recorded. These remain ROADMAP M0-M7 work.
 - READMEs and current data/deployment docs align with the approved documents. Historical technical plans are explicitly marked as such; old checkboxes and brand wording are not active execution instructions. Routine deployment excludes sample seed.
 
@@ -33,15 +33,26 @@ summary: External leaderboard reference disclosure and a default-off local measu
 
 - Local site: http://127.0.0.1:3101/; check managed state with `pnpm exec astro dev status` before browser validation.
 - Tracked collector CLI: `python -m scripts.crawlee_collection check-config`; [collector commands](../scripts/crawlee_collection/README.md).
-- New GUI `scripts/crawlee_collection/gui.py` exists locally but is untracked. A fresh checkout should use the tracked CLI. Legacy console: `python scripts/collection/gui.py`.
+- Tracked GUI: `python -B scripts/crawlee_collection/gui.py`; it invokes the same CLI. Legacy console: `python scripts/collection/gui.py`.
 - MySQL database: ailovemoney; settings only from local .env MYSQL_* values. No secrets in docs or task evidence.
 - Exact approved sources feed existing raw tables; explicit local singleton/serial merge/import writes runtime tables and snapshots. All operational controls use catch.config; no arbitrary source URLs.
-- 当前运营节奏：每天一次，由本机未跟踪 GUI 或同一 CLI 手动选择批准模块运行；核对 raw 结果后再显式执行对应 batch 的 merge/import。不得据此启用 `--loop`、计划任务、生产采集器或并行 worker。
+- 当前运营节奏：每天一次，由本机 GUI 或同一 CLI 手动选择批准模块运行；核对 raw 结果后再显式执行对应 batch 的 merge/import。不得据此启用 `--loop`、计划任务、生产采集器或并行 worker。
 - Single-worker operation is a required constraint. The current worker guard is process-local, not proof of cross-process exclusion; do not launch simultaneous import commands. Default-off configuration does not block explicitly invoked CLI collection/import.
 - Production serves public data and does not run a collector/scheduler. LikeShop ports 8086/8090/8095 stay isolated. Public browser routes do not collect or write collection data.
 - Source facts, upstream ranks, editorial judgment and sponsorship are distinct. Do not present upstream rank or initial score 50 as a newly verified AIGATE score.
 
-## Latest recorded verification
+## Latest verified release — 2026-10-05
+
+- One approved local capture: batch `batch-20261004165548-093021`, 1,382 valid raw records, no source failures; explicit merge imported 1,381 runtime records. Other 46 historical raw_completed batches were not drained. PriceAI transit yielded no importable rows; updated gateway prices came from CardNav details, so not all upstream prices are claimed fresh.
+- Production database: 445 gateway entities (444 local plus one preserved server-only submission), 30 shops (27 local plus three preserved submissions), 229 shop products, 4,443 gateway price rows, 4,452 coverage rows, 24 official price rows and 11 snapshots. Public snapshot UI lists 444 gateways; preserved server submissions were not silently added to the approved collected snapshot.
+- All 11 public payload SHA-256 hashes match local; four server-only submission content fingerprints remain unchanged. All 13 excluded-table counts remain unchanged; the new batch has zero remote raw records. Historical raw already on the VPS was preserved, not deleted.
+- Export remains the same standard publisher: 12-table allowlist; stable entity tables merge by key, other 10 public tables replace the complete snapshot in one transaction. No raw/audit/measurement/search tables, .env or collectors uploaded. Complete local backup is a separate explicit scope.
+- Node 134/134, Crawlee 45/45, deployment 11/11 including real TEMP MySQL dump import/rollback/idempotency/hash checks, operations 3/3; typecheck/build passed. Public and local navigation/detail/pagination/three-language/desktop/mobile checks passed. LikeShop 8086/8090/8095 returned 200, services active, no production collector/timer, measurement disabled.
+- First publish failed price-count parity and was rolled back; corrected re-publish passed. Latest retained site/database backup stamp: `20261005-012742`, gzip validated; upload/probe temporary files removed. Complete rollback byte parity for three old JSON snapshots was not proven, though final fresh public snapshots are byte-identical to local. [Release QA](../taskexec/cardnav-web/docs/qa/p0_codex_t10050042.p009.md)
+- Existing blockers outside this data-refresh scope: production canonical/OG uses localhost and origin certificate SAN omits aigate.live ([ISSUE-009](../taskexec/cardnav-web/docs/issues/ISSUE-009.md)); full-backup round-trip requires isolated investigation ([ISSUE-010](../taskexec/cardnav-web/docs/issues/ISSUE-010.md)). Public browser HTTPS succeeds; direct-origin -k and Python-client failures do not establish origin TLS correctness.
+- M0 measurement foundation stays default-off/session-level, no weekly unique-user baseline. M1 gateway split deployment is a component delivery; full score/trust governance, real sponsor branch coverage and business milestones remain uncompleted.
+
+## Historical verification before October 5
 
 The following is historical repository evidence, not product tests rerun in the September 7–9 documentation work.
 
@@ -59,11 +70,12 @@ The following is historical repository evidence, not product tests rerun in the 
 - tasklist08311831 and tasklist09030447 are archived and complete as documentation/release tasks respectively; that does not mark business milestones complete.
 - tasklist09070222 delivers the approved strategy/roadmap and README/status closure; its implementation/status commits and final archive are recorded in the task index.
 - tasklist09070820 closes related technical/deployment docs and historical-plan status; see the task index for its implementation/status/archive record.
-- Existing uncommitted .gitignore, AGENTS.md, collection engine paragraph, database.py, local GUI, database notes and caches are preserved. Only the separate historical-status banner in the engine document belongs to this delivery; the pre-existing paragraph edit is excluded.
+- tasklist10050042 records this approved capture/merge/public-only release and its corrective follow-ups; completion/archival location is resolved from the task index. Original failed publication and rollback evidence remain in QA/Git rather than being rewritten as first-attempt success.
+- This run started without unrelated tracked source edits. Untracked Python caches and Playwright scratch snapshots are excluded from commits/publication. Cache deletion was rejected by automatic approval review; no alternate removal was attempted.
 
 ## Next TODO
 
-已有上游公开评分/数据仅作来源参考，算法未公开，不是 AIGATE 综合评分。下一个产品输入是用户提供并批准自测开源仓库、revision、数据使用、执行模型/服务商与费用上限；在此之前自测仅保留为 Next TODO。生产统计启用不进入下一任务；会话计数不是周唯一用户，北极星仍 unavailable。这不完成 M0/M1、自测、流量基线或商业准备。
+优先在独立批准的配置修复任务处理 ISSUE-009（生产 canonical/构建公开 URL 与新域源站 TLS），并在隔离环境查清 ISSUE-010 的完整备份恢复字节差异。之后维护既有适配器和价格来源覆盖、补齐赞助/翻译验收；外部榜单继续只作来源参考。自测仍需用户提供并批准开源仓库、revision、数据使用、执行模型/服务商和费用上限；生产统计启用不进入本次后续范围，会话数不能冒充周唯一用户，北极星 unavailable。路线仍为 M0 最小计量/M1 核心信任→M3 可信比较→M5a 小范围商业交付，须按各自证据验收，不由本次数据发布代替。
 
 ## Durable references
 

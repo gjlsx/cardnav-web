@@ -1,0 +1,106 @@
+{
+  "batch": {
+    "batch_id": "batch-20261004165548-093021",
+    "trigger_type": "manual",
+    "status": "imported",
+    "started_at": "2026-10-05 00:55:48",
+    "finished_at": "2026-10-04 17:01:10",
+    "error_summary": null
+  },
+  "runtime_writes": 1381,
+  "counts": {
+    "public_snapshot_entries": 11,
+    "reference_data_sources": 5,
+    "shop_sites": 27,
+    "shop_products": 229,
+    "catalog_products": 8,
+    "catalog_plan_models": 3,
+    "shop_site_model_coverage": 0,
+    "gateway_sites": 444,
+    "gateway_model_prices": 4443,
+    "gateway_model_coverage": 4452,
+    "official_prices": 24,
+    "model_leaderboards": 12
+  },
+  "delta": {
+    "public_snapshot_entries": 0,
+    "reference_data_sources": 0,
+    "shop_sites": 0,
+    "shop_products": 47,
+    "catalog_products": 0,
+    "catalog_plan_models": 0,
+    "shop_site_model_coverage": 0,
+    "gateway_sites": 10,
+    "gateway_model_prices": 835,
+    "gateway_model_coverage": 835,
+    "official_prices": 2,
+    "model_leaderboards": 0
+  },
+  "snapshots": [
+    {
+      "key": "gateway-models",
+      "updated_at": "2026-10-05 01:01:10",
+      "hash": "69a452500abd5ad0e66ce591f1e25e013e9741a403f67e0c8bc93d98678241d3"
+    },
+    {
+      "key": "gateway-reference-ranking",
+      "updated_at": "2026-10-05 01:01:10",
+      "hash": "a5907a7abe91681486b95e2a1164ec4ee62ed88387244df41630979dc4766213"
+    },
+    {
+      "key": "gateway-sites",
+      "updated_at": "2026-10-05 01:01:10",
+      "hash": "4e0f36ebdcd3eed2d8613570b08cb205e8784a266c72f6fa79e64cc63f6c3214"
+    },
+    {
+      "key": "homepage-announcement",
+      "updated_at": "2026-08-30 07:14:39",
+      "hash": "9bb4ec64bf29846b0da5d20f6626d030ac8cc49bbb419296ad10202c413eea11"
+    },
+    {
+      "key": "model-leaderboard-task-slugs",
+      "updated_at": "2026-08-28 19:41:02",
+      "hash": "c3300ebd1d38fe91c3a171364047674a5763a34575bbdd29f087101038b2d813"
+    },
+    {
+      "key": "model-leaderboards",
+      "updated_at": "2026-08-28 19:41:02",
+      "hash": "10be4959427d2f01de2d412a3e435467f6d9edf2bf6da5d89c53e4f2a9dc950b"
+    },
+    {
+      "key": "official-price-catalog",
+      "updated_at": "2026-10-05 01:01:10",
+      "hash": "0a3da143555d0204adb21643139aff684b751a3720888dcec21d02e63b45db9a"
+    },
+    {
+      "key": "official-prices",
+      "updated_at": "2026-10-05 01:01:10",
+      "hash": "a63f798d74733fb54993e5592076b6c9ffdb179f6f8cedd998906eb1c1cfac3a"
+    },
+    {
+      "key": "popular-search-terms",
+      "updated_at": "2026-08-28 07:01:16",
+      "hash": "f232e2d1dcc990e37102a379d5e29bea696a6f2c0637da8a7d0e9d8500d8836c"
+    },
+    {
+      "key": "shop-products",
+      "updated_at": "2026-10-05 01:01:09",
+      "hash": "9e87cf2b7299b4a18af22e30f5bf232649d7051bf253c27de38ed7005f4ee2ac"
+    },
+    {
+      "key": "shop-products-packed",
+      "updated_at": "2026-08-28 17:11:24",
+      "hash": "bbcb42e93b57179f01e1ccb15db0293563c0348e390473ba44fd1bd1f89d3ed9"
+    }
+  ],
+  "states": [
+    {
+      "status": "imported",
+      "n": 20
+    },
+    {
+      "status": "raw_completed",
+      "n": 46
+    }
+  ]
+}

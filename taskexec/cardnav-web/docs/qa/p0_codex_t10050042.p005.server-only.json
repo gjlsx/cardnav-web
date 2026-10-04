@@ -1,0 +1,22 @@
+{
+  "gateway_sites": [
+    {
+      "key": "6bec6e8b1e3d444a023ea6d7f85011e759b552d3bd53e2bbeff583477b40c1ac",
+      "fingerprint": "08d4c69e97cd87655ee34c661b375229ffa3400f0c0f20a06bf767326d9d094c"
+    }
+  ],
+  "shop_sites": [
+    {
+      "key": "55c00b1616490f0208c6b963ca165fa50b6b826db8d675fdb7321f28470c440c",
+      "fingerprint": "27a398ebf58940ea5c6d3ddb15663879f87d9aa76b5b80f189c143adb3c78d53"
+    },
+    {
+      "key": "bbfa830c386194ee3da950d476de394cc12b06965f336fc262af45e08deb4b94",
+      "fingerprint": "020deb13bf0654550c507a11cb5c254b0fba89a054e7006ead4faf8b1443c9b3"
+    },
+    {
+      "key": "f58b621f0563329996de9a345b4b0560acc7190e1c30478bbe5f98007248963b",
+      "fingerprint": "87e433ed1c9bf182f5d7e51c2aeab2f1b70ef85a030b65ed9c551af40fdf6b7f"
+    }
+  ]
+}

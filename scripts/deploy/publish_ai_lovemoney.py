@@ -1,4 +1,4 @@
-"""Standard publish: pack local dist, export local ailovemoney SQL, backup origin, extract, import SQL, restart.
+"""Standard publish: pack dist and merged public tables, backup origin, import, restart.
 
 Does not upload .env and does not touch LikeShop 8086/8090/8095.
 Credentials are read from local secure files documented in howtorunvpsnew.md.
@@ -11,6 +11,9 @@ from __future__ import annotations
 
 import datetime as dt
 import os
+import re
+import shlex
+import stat
 import subprocess
 import sys
 import tempfile
@@ -45,6 +48,8 @@ def pack_dist(dest: Path) -> None:
 
 def export_sql(dest: Path) -> None:
     local = load_dotenv(ROOT / ".env")
+    if local.get("MYSQL_DATABASE", "ailovemoney") != "ailovemoney":
+        raise ValueError("publish requires the local ailovemoney database")
     env = os.environ.copy()
     if local.get("MYSQL_PASSWORD"):
         env["MYSQL_PASSWORD"] = local["MYSQL_PASSWORD"]
@@ -60,6 +65,8 @@ def export_sql(dest: Path) -> None:
             "Bypass",
             "-File",
             str(EXPORT_SCRIPT),
+            "-Scope",
+            "public-runtime",
             "-OutputPath",
             str(dest),
         ],
@@ -71,6 +78,28 @@ def export_sql(dest: Path) -> None:
     if raw.startswith(b"\xef\xbb\xbf"):
         dest.write_bytes(raw[3:])
     print(f"[export] sql {dest.stat().st_size} bytes", flush=True)
+
+
+def prune_backups(client) -> None:
+    """Keep one verified-generation backup per kind; never remove unrelated files."""
+    with client.open_sftp() as sftp:
+        entries = [entry for entry in sftp.listdir_attr(BACKUP_DIR) if stat.S_ISREG(entry.st_mode or 0)]
+        patterns = (
+            r"ai\.lovemoney\.live-\d{8}-\d{6}\.tar\.gz",
+            r"ailovemoney-\d{8}-\d{6}\.sql\.gz",
+        )
+        for pattern in patterns:
+            matches = sorted(
+                (entry for entry in entries if re.fullmatch(pattern, entry.filename)),
+                key=lambda entry: (entry.st_mtime or 0, entry.filename), reverse=True,
+            )
+            for entry in matches[1:]:
+                sftp.remove(f"{BACKUP_DIR}/{entry.filename}")
+        # An older uncompressed backup is redundant only when a compressed one exists.
+        if any(re.fullmatch(patterns[1], entry.filename) for entry in entries):
+            for entry in entries:
+                if re.fullmatch(r"ailovemoney-\d{8}-\d{6}\.sql", entry.filename):
+                    sftp.remove(f"{BACKUP_DIR}/{entry.filename}")
 
 
 def connect_with_retry():
@@ -89,35 +118,40 @@ def connect_with_retry():
 def main() -> int:
     stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
     site_backup = f"{BACKUP_DIR}/ai.lovemoney.live-{stamp}.tar.gz"
-    db_backup = f"{BACKUP_DIR}/ailovemoney-{stamp}.sql"
+    db_backup = f"{BACKUP_DIR}/ailovemoney-{stamp}.sql.gz"
     mysql_password = load_remote_mysql_password()
     with tempfile.TemporaryDirectory(prefix="ailovemoney-publish-") as tmp:
         dist_tar = Path(tmp) / "dist.tar.gz"
         sql_path = Path(tmp) / "ailovemoney.sql"
+        remote_dir = f"{REMOTE_DIR}-{Path(tmp).name}"
         pack_dist(dist_tar)
         export_sql(sql_path)
         client = connect_with_retry()
         session = Session(client, mysql_password)
         try:
-            session.run(f"mkdir -p {REMOTE_DIR} {BACKUP_DIR}")
+            session.run(f"mkdir -p {remote_dir} {BACKUP_DIR}")
             with client.open_sftp() as sftp:
-                sftp.put(str(dist_tar), f"{REMOTE_DIR}/dist.tar.gz")
-                sftp.put(str(sql_path), f"{REMOTE_DIR}/ailovemoney.sql")
+                sftp.put(str(dist_tar), f"{remote_dir}/dist.tar.gz")
+                sftp.put(str(sql_path), f"{remote_dir}/ailovemoney.sql")
                 print("[sftp] uploaded dist and sql", flush=True)
             session.run(f"tar -C /www/wwwroot -czf {site_backup} ai.lovemoney.live", timeout=180)
+            backup_command = (
+                "mysqldump --host=127.0.0.1 --port=3306 --user=root --single-transaction --routines --events "
+                f"--default-character-set=utf8mb4 --databases ailovemoney | gzip -9 > {db_backup}"
+            )
             session.run(
-                f"mysqldump --host=127.0.0.1 --port=3306 --user=root --single-transaction --routines --events "
-                f"--default-character-set=utf8mb4 --databases ailovemoney > {db_backup}",
+                f"bash -o pipefail -c {shlex.quote(backup_command)}",
                 timeout=300,
                 env={"MYSQL_PWD": mysql_password},
                 hide=mysql_password,
             )
-            session.run(f"tar -xzf {REMOTE_DIR}/dist.tar.gz -C {WEB_ROOT}", timeout=120)
+            session.run(f"gzip -t {db_backup}", timeout=120)
+            session.run(f"tar -xzf {remote_dir}/dist.tar.gz -C {WEB_ROOT}", timeout=120)
             session.run(f"test -f {WEB_ROOT}/dist/server/entry.mjs && echo dist_ok")
             session.run(f"test -f {WEB_ROOT}/.env && echo env_kept")
             session.run(
                 "mysql --host=127.0.0.1 --port=3306 --user=root --default-character-set=utf8mb4 "
-                f"< {REMOTE_DIR}/ailovemoney.sql",
+                f"ailovemoney < {remote_dir}/ailovemoney.sql",
                 timeout=300,
                 env={"MYSQL_PWD": mysql_password},
                 hide=mysql_password,
@@ -145,12 +179,20 @@ def main() -> int:
             session.run("curl -sS -o /dev/null -w 'shop_8086 %{http_code}\\n' --max-time 8 -H 'Host: dtch.yg2022.top' http://127.0.0.1:8086/shop/")
             session.run("curl -sS -o /dev/null -w 'mobile_8090 %{http_code}\\n' --max-time 8 -H 'Host: dtch.yg2022.top' http://127.0.0.1:8090/mobile/")
             session.run("curl -sS -o /dev/null -w 'admin_8095 %{http_code}\\n' --max-time 8 -H 'Host: dtch.yg2022.top' http://127.0.0.1:8095/admin/")
-            session.run(f"rm -rf {REMOTE_DIR}")
-            print(f"[done] site_backup={site_backup}", flush=True)
-            print(f"[done] db_backup={db_backup}", flush=True)
-            return 0
+            prune_backups(client)
         finally:
-            client.close()
+            failed = sys.exc_info()[0] is not None
+            try:
+                session.run(f"rm -rf -- {shlex.quote(remote_dir)}")
+            except Exception as error:
+                if not failed:
+                    raise
+                print(f"[cleanup] failed after publish error: {type(error).__name__}", file=sys.stderr)
+            finally:
+                client.close()
+        print(f"[done] site_backup={site_backup}", flush=True)
+        print(f"[done] db_backup={db_backup}", flush=True)
+        return 0
 
 
 if __name__ == "__main__":

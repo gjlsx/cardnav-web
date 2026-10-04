@@ -9,3 +9,4 @@
 | ISSUE-005 | P1 | done | Clarify strategy readiness gates, referral metrics and sponsorship lifecycle | docs/issues/ISSUE-005.md |
 | ISSUE-006 | P1 | done | Repair measurement correctness and incomplete tasklist09100118 acceptance | docs/issues/ISSUE-006.md |
 | ISSUE-007 | P2 | done | Record upstream-reference, daily manual-operation, and benchmark-placeholder decisions | docs/issues/ISSUE-007.md |
+| ISSUE-008 | P1 | done | Keep raw local and align public export, compressed backups and restore | docs/issues/ISSUE-008.md |

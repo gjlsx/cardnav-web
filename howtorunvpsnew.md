@@ -80,11 +80,13 @@ pnpm run build
 - `seed:reference-samples` 会写实体和公开快照，仅可在明确批准的隔离样例数据库执行；不是日常启动、构建或发布前置步骤。已有真实数据时不要运行。
 - 构建产物在 `dist/`。本地 `pnpm run dev` 仍用 `PORT=3101`，不要把生产 `dist` 当成 dev 页面来源。
 
-日常发布会把本机 `ailovemoney` 导出为临时 SQL，上传后在服务器上用本地 MySQL 直接导入，导入后删除临时文件。不要把 SQL dump 加入 git，也不要把本机连接串写进远程脚本。手动导出（脚本已内嵌，一般不必单独跑）：
+日常发布仅将本机 `ailovemoney` 的公开运行表、快照及必要来源元数据导出为临时 SQL，上传后在服务器的 `ailovemoney` 库直接导入，导入后删除临时文件。`collection_*`、raw、控制台审计、未知别名及计量/搜索统计表不进入发布 SQL；raw 原响应和审计记录留在本机。不要把 SQL dump 加入 git，也不要把本机连接串写进远程脚本。手动导出（脚本已内嵌，一般不必单独跑）：
 
 ```powershell
-.\scripts\export-mysql.ps1 -OutputPath D:\temp\ailovemoney.sql
+.\scripts\export-mysql.ps1 -Scope public-runtime -OutputPath D:\temp\ailovemoney.sql
 ```
+
+只读查看公开导出表范围：`.\scripts\export-mysql.ps1 -Preview`。默认 scope 为 `public-runtime`，固定 12 张表，与源码白名单一致。完整本机备份必须显式使用 `-Scope local-backup`；控制台本机备份已使用该模式，包含本机 raw，文件不得用于生产发布。公开导出不包含 `CREATE DATABASE` / `USE`、routine/event/trigger；手工导入时必须选择目标库 `mysql ... ailovemoney < dump`。
 
 ## 3. 当前服务器布局
 
@@ -111,15 +113,15 @@ pnpm run build
 python scripts/deploy/publish_ai_lovemoney.py
 ```
 
-脚本行为（日常发布 = `dist` + 本机 SQL 导入服务器）：
+脚本行为（日常发布 = `dist` + 本机公开运行表 SQL 导入服务器）：
 
 | 项 | 值 |
 |---|---|
 | 目标 | `206.119.177.74`，用户 `root` |
 | 凭据 | `D:\temp\aws\177.74 server.txt`；远程 MySQL 密码从 LikeShop 本机 deploy config 读取；本机 dump 用仓库 `.env` 的 `MYSQL_*` |
-| 上传 | `dist/` tar + 本机 `ailovemoney` SQL；不上传 `.env` |
+| 上传 | `dist/` tar + `public-runtime` 范围 SQL；不上传 `.env`、raw、审计或本机计量 |
 | 备份 | 站点 `ai.lovemoney.live-<timestamp>.tar.gz`；导入前再 `mysqldump` 远程库并 gzip 为 `ailovemoney-<timestamp>.sql.gz`；两类备份各只保留最新一份（见 §4.1） |
-| 数据库 | `scripts/export-mysql.ps1` 导出本机库，服务器 `mysql < dump` 直接导入 |
+| 数据库 | `scripts/export-mysql.ps1 -Scope public-runtime` 导出白名单表，服务器 `mysql ... ailovemoney < dump` 直接导入；白名单外服务器表不覆盖 |
 | 重启 | 只 `systemctl restart ai-lovemoney` |
 | 验证 | origin 80/443 Host 头、LikeShop 8086/8090/8095、无采集进程/timer、`public_snapshot_entries` / `gateway_sites` 计数 |
 | 禁止 | 改 LikeShop vhost、覆盖远程 `.env`、在生产跑采集器、把 dump 提交进 git |
@@ -159,7 +161,9 @@ pnpm run dev
 - **站点 tar 包不额外留存**：备份只用于回滚；除最新一份外不留任何部署压缩包。
 - **本机不堆积**：`scripts/export-mysql.ps1` 产生的临时 SQL 用完即删，不放进 Git、不长期保留。
 
-现状（2026-09-15）：已人工把 `ai.lovemoney.live-backups/` 从 891M 清到 74M（只留最新 `*.tar.gz` 与最新 `*.sql.gz`），`/tmp` 从 95M 清到 12M。`scripts/deploy/publish_ai_lovemoney.py` 的自动保留逻辑**尚未实现**，由脚本维护者按本节补齐；本文只登记要求，不改脚本。
+历史状态（2026-09-15）：已人工把 `ai.lovemoney.live-backups/` 从 891M 清到 74M（只留最新 `*.tar.gz` 与最新 `*.sql.gz`），`/tmp` 从 95M 清到 12M。当时 `scripts/deploy/publish_ai_lovemoney.py` 的自动保留逻辑尚未实现。
+
+2026-10-05 本机脚本修正：远程库备份使用启用 `pipefail` 的压缩管道并执行 `gzip -t`；脚本正常完成验证后，仅清理固定目录内符合本站备份命名的普通文件，站点和压缩 SQL 各保留最新一份，并移除已被压缩备份替代的旧 `.sql`。失败时保留备份供恢复；每次使用独立远程暂存目录，在 `finally` 中清理，清理失败会报告错误。恢复脚本读取 `.sql.gz`，要求显式时间戳并检查 gzip 完整性。本次验证不代表已执行服务器发布；证据见 [ISSUE-008](taskexec/cardnav-web/docs/issues/ISSUE-008.md)。
 
 ## 5. 验证命令
 
@@ -237,7 +241,7 @@ http://dtch.yg2022.top:8095/admin/
 ## 8. 回滚与注意事项
 
 - 回滚站点：把 `/www/wwwroot/ai.lovemoney.live-backups/ai.lovemoney.live-<timestamp>.tar.gz` 解回发布目录，重启 `ai-lovemoney`。
-- 回滚数据库：`python scripts/deploy/restore_remote_mysql.py <timestamp>`，对应文件 `ailovemoney-<timestamp>.sql.gz`（gzip，回滚前先解压）。回滚会替换数据，须确认目标与授权；不要 `a2dissite` LikeShop 配置。停本站前以 `apache2ctl -S` 确认实际承接新旧域的配置，不盲目只禁用一个旧名文件。
+- 回滚数据库：`python scripts/deploy/restore_remote_mysql.py <YYYYMMDD-HHMMSS>`，对应文件 `ailovemoney-<timestamp>.sql.gz`；脚本先校验压缩文件，再通过启用 `pipefail` 的解压管道导入。回滚会替换数据，须确认目标与授权；不要 `a2dissite` LikeShop 配置。停本站前以 `apache2ctl -S` 确认实际承接新旧域的配置，不盲目只禁用一个旧名文件。
 - 不要 `pkill node` 或无筛选 `pkill ssh`；只操作 `ai-lovemoney.service`。
 - 不要在生产安装 Windows 计划任务、cron collector 或 Python GUI。
 - 记录实际发布命令时脱敏：去掉密码、密钥路径中的秘密、dump 全文、cookie。

@@ -34,7 +34,7 @@ def run_confirmed(action: str, confirm_phrase: str) -> str:
     if action == "backup":
         out = Path(r"D:\temp\ailovemoney-console-backup.sql")
         completed = subprocess.run(
-            ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(EXPORT_SCRIPT), "-OutputPath", str(out)],
+            ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(EXPORT_SCRIPT), "-Scope", "local-backup", "-OutputPath", str(out)],
             capture_output=True, text=True, env=env, cwd=str(REPO),
         )
         return _ok(completed)

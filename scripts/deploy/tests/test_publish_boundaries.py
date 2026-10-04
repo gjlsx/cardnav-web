@@ -1,0 +1,187 @@
+"""Publish boundary and failure-path regressions; no remote or database writes."""
+import contextlib
+import io
+import json
+import stat
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
+
+from scripts.deploy import publish_ai_lovemoney as publish
+from scripts.deploy import restore_remote_mysql as restore
+
+PUBLIC_TABLES = {
+    'public_snapshot_entries', 'reference_data_sources', 'shop_sites', 'shop_products',
+    'catalog_products', 'catalog_plan_models', 'shop_site_model_coverage',
+    'gateway_sites', 'gateway_model_prices', 'gateway_model_coverage',
+    'official_prices', 'model_leaderboards',
+}
+
+
+class FakeSftp:
+    def __init__(self):
+        self.removed = []
+        self.uploads = []
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        pass
+
+    def put(self, source, destination):
+        self.uploads.append(destination)
+
+    def listdir_attr(self, directory):
+        regular = stat.S_IFREG | 0o600
+        return [
+            SimpleNamespace(filename='ai.lovemoney.live-20260903-010000.tar.gz', st_mtime=1, st_mode=regular),
+            SimpleNamespace(filename='ai.lovemoney.live-20261005-010000.tar.gz', st_mtime=2, st_mode=regular),
+            SimpleNamespace(filename='ailovemoney-20260903-010000.sql.gz', st_mtime=1, st_mode=regular),
+            SimpleNamespace(filename='ailovemoney-20261005-010000.sql.gz', st_mtime=2, st_mode=regular),
+            SimpleNamespace(filename='ailovemoney-20260830-010000.sql', st_mtime=0, st_mode=regular),
+            SimpleNamespace(filename='unrelated.tar.gz', st_mtime=0, st_mode=regular),
+            SimpleNamespace(filename='ailovemoney-20260801-010000.sql.gz', st_mtime=0, st_mode=stat.S_IFLNK),
+        ]
+
+    def remove(self, path):
+        self.removed.append(path)
+
+
+class PublishTests(unittest.TestCase):
+    def run_publish(self, failure=None):
+        sftp = FakeSftp()
+        if failure == 'upload':
+            sftp.put = Mock(side_effect=RuntimeError('simulated failure'))
+        client = SimpleNamespace(open_sftp=lambda: sftp, close=lambda: None)
+        commands = []
+
+        class Session:
+            def __init__(self, *args):
+                pass
+
+            def run(self, command, **kwargs):
+                commands.append(command)
+                if failure and failure != 'upload' and failure in command:
+                    raise RuntimeError('simulated failure')
+                return ''
+
+        def create_file(path):
+            path.write_bytes(b'public data only')
+
+        output = io.StringIO()
+        with patch.object(publish, 'pack_dist', create_file), patch.object(publish, 'export_sql', create_file), \
+             patch.object(publish, 'load_remote_mysql_password', return_value='test-only'), \
+             patch.object(publish, 'connect_with_retry', return_value=client), \
+             patch.object(publish, 'Session', Session), contextlib.redirect_stdout(output):
+            if failure:
+                with self.assertRaisesRegex(RuntimeError, 'simulated failure'):
+                    publish.main()
+            else:
+                self.assertEqual(publish.main(), 0)
+        self.output = output.getvalue()
+        return commands, sftp
+
+    def test_public_export_selection_is_explicit_and_contains_no_local_tables(self):
+        result = subprocess.run(
+            ['powershell', '-NoProfile', '-File', str(publish.EXPORT_SCRIPT), '-Preview'],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        preview = json.loads(result.stdout)
+        self.assertEqual(set(preview['tables']), PUBLIC_TABLES)
+        self.assertNotIn('--databases', preview['selection'])
+        self.assertNotIn('--routines', preview['selection'])
+        self.assertNotIn('--events', preview['selection'])
+        self.assertIn('--skip-triggers', preview['selection'])
+
+    def test_local_backup_remains_complete(self):
+        result = subprocess.run(
+            ['powershell', '-NoProfile', '-File', str(publish.EXPORT_SCRIPT), '-Scope', 'local-backup', '-Preview'],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        preview = json.loads(result.stdout)
+        self.assertIn('--databases', preview['selection'])
+        self.assertIn('--routines', preview['selection'])
+        self.assertIn('--events', preview['selection'])
+
+    def test_publish_requests_public_export(self):
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / 'public.sql'
+
+            def run(args, **kwargs):
+                target.write_bytes(b'public data only')
+                self.assertIn('-Scope', args)
+                self.assertEqual(args[args.index('-Scope') + 1], 'public-runtime')
+
+            with patch.object(publish, 'load_dotenv', return_value={}), patch.object(publish.subprocess, 'run', side_effect=run):
+                publish.export_sql(target)
+
+    def test_failure_cleans_uploaded_files_without_pruning_backups(self):
+        commands, sftp = self.run_publish('mysql --host=127.0.0.1 --port=3306 --user=root --default-character-set')
+        self.assertTrue(any(command.startswith('rm -rf -- /tmp/ailovemoney-publish-') for command in commands))
+        self.assertEqual(sftp.removed, [])
+
+    def test_partial_upload_is_cleaned_without_pruning_backups(self):
+        commands, sftp = self.run_publish('upload')
+        self.assertTrue(any(command.startswith('rm -rf -- /tmp/ailovemoney-publish-') for command in commands))
+        self.assertEqual(sftp.removed, [])
+
+    def test_backup_failure_prevents_import_and_keeps_previous_backups(self):
+        commands, sftp = self.run_publish('gzip -t')
+        self.assertTrue(any(command.startswith('rm -rf -- /tmp/ailovemoney-publish-') for command in commands))
+        self.assertFalse(any('ailovemoney <' in command for command in commands))
+        self.assertEqual(sftp.removed, [])
+
+    def test_cleanup_failure_cannot_report_completion(self):
+        self.run_publish('rm -rf --')
+        self.assertNotIn('[done]', self.output)
+
+    def test_success_compresses_backup_and_preserves_newest_and_unrelated_files(self):
+        commands, sftp = self.run_publish()
+        self.assertTrue(any('gzip -9' in command and 'pipefail' in command for command in commands))
+        self.assertTrue(any('gzip -t' in command for command in commands))
+        self.assertTrue(any('ailovemoney <' in command for command in commands))
+        self.assertEqual(set(sftp.removed), {
+            publish.BACKUP_DIR + '/ai.lovemoney.live-20260903-010000.tar.gz',
+            publish.BACKUP_DIR + '/ailovemoney-20260903-010000.sql.gz',
+            publish.BACKUP_DIR + '/ailovemoney-20260830-010000.sql',
+        })
+
+
+class RestoreTests(unittest.TestCase):
+    def test_invalid_timestamp_is_rejected_before_loading_credentials(self):
+        with patch.object(restore.sys, 'argv', ['restore', '../other']), \
+             patch.object(restore, 'load_remote_mysql_password') as credentials, \
+             patch.object(restore, 'connect') as connect, patch.object(restore, 'Session'):
+            with self.assertRaises(ValueError):
+                restore.main()
+            credentials.assert_not_called()
+            connect.assert_not_called()
+
+    def test_restore_validates_compressed_backup_and_propagates_pipeline_failures(self):
+        commands = []
+        client = SimpleNamespace(close=lambda: None)
+
+        class Session:
+            def __init__(self, *args):
+                pass
+
+            def run(self, command, **kwargs):
+                commands.append(command)
+                return ''
+
+        with patch.object(restore.sys, 'argv', ['restore', '20261005-010000']), \
+             patch.object(restore, 'load_remote_mysql_password', return_value='test-only'), \
+             patch.object(restore, 'connect', return_value=client), patch.object(restore, 'Session', Session):
+            self.assertEqual(restore.main(), 0)
+        self.assertTrue(any('gzip -t' in command for command in commands))
+        self.assertTrue(any('gzip -dc' in command and 'pipefail' in command for command in commands))
+
+
+if __name__ == '__main__':
+    unittest.main()

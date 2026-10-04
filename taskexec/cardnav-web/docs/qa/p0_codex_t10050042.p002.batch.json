@@ -1,0 +1,36 @@
+{
+  "batch": {
+    "batch_id": "batch-20261004165548-093021",
+    "trigger_type": "manual",
+    "status": "raw_completed",
+    "started_at": "2026-10-05 00:55:48",
+    "finished_at": "2026-10-04 16:55:55",
+    "error_summary": null
+  },
+  "sources": [
+    {
+      "source_id": "cardnav-gateway-details",
+      "record_kind": "gateway_site",
+      "validation_state": "valid",
+      "records": 436
+    },
+    {
+      "source_id": "hvoyai-awesome-ai-api",
+      "record_kind": "gateway_site",
+      "validation_state": "valid",
+      "records": 877
+    },
+    {
+      "source_id": "priceai-card-subscriptions",
+      "record_kind": "shop_product",
+      "validation_state": "valid",
+      "records": 57
+    },
+    {
+      "source_id": "priceai-official-api",
+      "record_kind": "official_plan",
+      "validation_state": "valid",
+      "records": 12
+    }
+  ]
+}

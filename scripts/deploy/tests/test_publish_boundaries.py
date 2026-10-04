@@ -101,6 +101,8 @@ class PublishTests(unittest.TestCase):
         self.assertIn('--replace', preview['selection'])
         self.assertIn('--complete-insert', preview['selection'])
         self.assertIn('--skip-add-locks', preview['selection'])
+        self.assertIn('--skip-disable-keys', preview['selection'])
+        self.assertEqual(set(preview['replace_tables']), PUBLIC_TABLES - {'gateway_sites', 'shop_sites'})
 
     def test_local_backup_remains_complete(self):
         result = subprocess.run(

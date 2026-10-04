@@ -1,0 +1,19 @@
+{
+  "bytes": 2741703,
+  "replace_tables": [
+    "catalog_plan_models",
+    "catalog_products",
+    "gateway_model_coverage",
+    "gateway_model_prices",
+    "gateway_sites",
+    "model_leaderboards",
+    "official_prices",
+    "public_snapshot_entries",
+    "reference_data_sources",
+    "shop_products",
+    "shop_sites"
+  ],
+  "schema_or_delete_statements": false,
+  "excluded_tables_present": false,
+  "temporary_mysql_keyed_preservation": true
+}

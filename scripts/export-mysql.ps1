@@ -29,7 +29,8 @@ $tables = @()
 $selection = @('--routines', '--events', '--databases', $database)
 if ($Scope -eq 'public-runtime') {
   $tables = $publicTables
-  $selection = @('--skip-triggers', $database) + $tables
+  # Data-only keyed replacement preserves server-only public submissions.
+  $selection = @('--skip-triggers', '--no-create-info', '--replace', '--complete-insert', '--skip-add-locks', $database) + $tables
 }
 if ($Preview) {
   @{ scope = $Scope; tables = $tables; selection = $selection } | ConvertTo-Json -Depth 3

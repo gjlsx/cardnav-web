@@ -97,6 +97,10 @@ class PublishTests(unittest.TestCase):
         self.assertNotIn('--routines', preview['selection'])
         self.assertNotIn('--events', preview['selection'])
         self.assertIn('--skip-triggers', preview['selection'])
+        self.assertIn('--no-create-info', preview['selection'])
+        self.assertIn('--replace', preview['selection'])
+        self.assertIn('--complete-insert', preview['selection'])
+        self.assertIn('--skip-add-locks', preview['selection'])
 
     def test_local_backup_remains_complete(self):
         result = subprocess.run(
@@ -108,6 +112,8 @@ class PublishTests(unittest.TestCase):
         self.assertIn('--databases', preview['selection'])
         self.assertIn('--routines', preview['selection'])
         self.assertIn('--events', preview['selection'])
+        self.assertNotIn('--no-create-info', preview['selection'])
+        self.assertNotIn('--replace', preview['selection'])
 
     def test_publish_requests_public_export(self):
         with tempfile.TemporaryDirectory() as directory:

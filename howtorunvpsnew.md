@@ -86,7 +86,7 @@ pnpm run build
 .\scripts\export-mysql.ps1 -Scope public-runtime -OutputPath D:\temp\ailovemoney.sql
 ```
 
-只读查看公开导出表范围：`.\scripts\export-mysql.ps1 -Preview`。默认 scope 为 `public-runtime`，固定 12 张表，与源码白名单一致。完整本机备份必须显式使用 `-Scope local-backup`；控制台本机备份已使用该模式，包含本机 raw，文件不得用于生产发布。公开导出不包含 `CREATE DATABASE` / `USE`、routine/event/trigger；手工导入时必须选择目标库 `mysql ... ailovemoney < dump`。
+只读查看公开导出表范围：`.\scripts\export-mysql.ps1 -Preview`。默认 scope 为 `public-runtime`，固定 12 张表，与源码白名单一致。完整本机备份必须显式使用 `-Scope local-backup`；控制台本机备份已使用该模式，包含本机 raw，文件不得用于生产发布。公开导出采用 `--no-create-info --replace --complete-insert --skip-add-locks`：仅数据按键更新，不 DROP/CREATE/TRUNCATE 表，保留服务器独有公开提交；发布前核对公开表列/键兼容以及独有提交的键/唯一 URL 冲突，发布后复核其保留。公开导出不包含 `CREATE DATABASE` / `USE`、routine/event/trigger；手工导入时必须选择目标库 `mysql ... ailovemoney < dump`。
 
 ## 3. 当前服务器布局
 

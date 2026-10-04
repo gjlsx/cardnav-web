@@ -1,0 +1,20 @@
+{
+  "public_columns_match": true,
+  "timestamp_extra_normalized": true,
+  "public_tables": [
+    "public_snapshot_entries",
+    "reference_data_sources",
+    "shop_sites",
+    "shop_products",
+    "catalog_products",
+    "catalog_plan_models",
+    "shop_site_model_coverage",
+    "gateway_sites",
+    "gateway_model_prices",
+    "gateway_model_coverage",
+    "official_prices",
+    "model_leaderboards"
+  ],
+  "local_foreign_keys": [],
+  "remote_foreign_keys": ""
+}

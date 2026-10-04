@@ -13,7 +13,7 @@ function parseJsonScript(id, fallback = {}) {
 function localizedFallbackPath(pathname) {
   const normalizedPathname = pathname.startsWith('/') ? pathname : `/${pathname}`;
   const [, maybeLocale] = window.location.pathname.split('/');
-  return ['en', 'ru'].includes(maybeLocale) ? `/${maybeLocale}${normalizedPathname}` : normalizedPathname;
+  return maybeLocale === 'en' ? `/${maybeLocale}${normalizedPathname}` : normalizedPathname;
 }
 
 const submitDialogQueryKey = 'submit-dialog';

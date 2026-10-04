@@ -10,7 +10,6 @@ import { publicSiteUrl } from '../../site.js';
 import { defaultLocale, supportedLocales } from '../../i18n/config.js';
 import { applyStaticLocaleLocals } from '../../static-locale.js';
 import EnglishPartnershipContent, { frontmatter as englishFrontmatter } from '../../../content/pages/en/partnership.mdx';
-import RussianPartnershipContent, { frontmatter as russianFrontmatter } from '../../../content/pages/ru/partnership.mdx';
 
 export const prerender = true;
 
@@ -26,8 +25,8 @@ export function getStaticPaths() {
 const locale = Astro.props.locale;
 applyStaticLocaleLocals(Astro, locale, `/${locale}/partnership`);
 
-const partnershipContent = locale === 'en' ? EnglishPartnershipContent : RussianPartnershipContent;
-const partnershipFrontmatter = locale === 'en' ? englishFrontmatter : russianFrontmatter;
+const partnershipContent = EnglishPartnershipContent;
+const partnershipFrontmatter = englishFrontmatter;
 const seo = buildSeoContext({
   baseUrl: publicSiteUrl,
   pathname: `/${locale}/partnership`,

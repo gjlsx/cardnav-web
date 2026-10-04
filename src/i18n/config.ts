@@ -2,7 +2,7 @@
  * 文件说明: 定义 AI LoveMoney 公开站点支持的语言、默认语言和语言展示信息。
  */
 
-export const supportedLocales = ['zh', 'en', 'ru'] as const;
+export const supportedLocales = ['zh', 'en'] as const;
 export type Locale = (typeof supportedLocales)[number];
 
 export const defaultLocale: Locale = 'zh';
@@ -19,12 +19,6 @@ export const localeLabels: Record<Locale, { label: string; nativeLabel: string; 
     nativeLabel: 'English',
     flag: '🇺🇸',
     htmlLang: 'en',
-  },
-  ru: {
-    label: 'Русский',
-    nativeLabel: 'Русский',
-    flag: '🇷🇺',
-    htmlLang: 'ru',
   },
 };
 

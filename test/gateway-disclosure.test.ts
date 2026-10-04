@@ -13,12 +13,12 @@ function read(relativePath: string) {
 }
 
 test('gateway score copy is not claimed as an AIGATE composite score', () => {
-  for (const locale of ['zh', 'en', 'ru'] as const) {
+  for (const locale of ['zh', 'en'] as const) {
     const tip = getMessages(locale).llmGateway.gatewayScoreTip;
     assert.match(tip, /50/);
-    assert.doesNotMatch(tip, /即将上线|will launch soon|скоро появится/);
-    assert.match(tip, /不是 AIGATE 自有综合评分|not an AIGATE composite score|не собственный комплексный балл AIGATE/);
-    assert.doesNotMatch(getMessages(locale).llmGateway.sponsoredSectionTitle, /推荐|Recommended|Рекоменд/);
+    assert.doesNotMatch(tip, /即将上线|will launch soon/);
+    assert.match(tip, /不是 AIGATE 自有综合评分|not an AIGATE composite score/);
+    assert.doesNotMatch(getMessages(locale).llmGateway.sponsoredSectionTitle, /推荐|Recommended/);
   }
 });
 

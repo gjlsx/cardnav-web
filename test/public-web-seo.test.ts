@@ -52,7 +52,6 @@ test('cardnav-web sitemap, text sitemap and llms include every public SEO route'
   assert.equal(new Set(locs).size, locs.length);
   assert.match(sitemapXml, /xmlns:xhtml="http:\/\/www\.w3\.org\/1999\/xhtml"/);
   assert.match(sitemapXml, /<loc>https:\/\/ai\.lovemoney\.live\/en<\/loc>/);
-  assert.match(sitemapXml, /<loc>https:\/\/ai\.lovemoney\.live\/ru\/privacy<\/loc>/);
   assert.match(sitemapXml, /<loc>https:\/\/ai\.lovemoney\.live\/llm-gateway<\/loc>/);
   assert.match(sitemapXml, /<loc>https:\/\/ai\.lovemoney\.live\/en\/llm-gateway<\/loc>/);
   assert.match(sitemapXml, /<loc>https:\/\/ai\.lovemoney\.live\/shops<\/loc>/);
@@ -62,10 +61,40 @@ test('cardnav-web sitemap, text sitemap and llms include every public SEO route'
   assert.doesNotMatch(llmsTxt, /relay/);
   assert.match(sitemapXml, /<xhtml:link rel="alternate" hreflang="zh-CN" href="https:\/\/ai\.lovemoney\.live\/" \/>/);
   assert.match(sitemapXml, /<xhtml:link rel="alternate" hreflang="en" href="https:\/\/ai\.lovemoney\.live\/en" \/>/);
-  assert.match(sitemapXml, /<xhtml:link rel="alternate" hreflang="ru" href="https:\/\/ai\.lovemoney\.live\/ru" \/>/);
   assert.match(sitemapXml, /<xhtml:link rel="alternate" hreflang="x-default" href="https:\/\/ai\.lovemoney\.live\/" \/>/);
   assert.match(llmsTxt, /https:\/\/ai\.lovemoney\.live\/en\): Gateway sites/);
-  assert.match(llmsTxt, /https:\/\/ai\.lovemoney\.live\/ru\): Сайты-шлюзы/);
+});
+
+test('public SEO discovery includes only Chinese and English routes and alternates', () => {
+  const routes = getPublicSeoRoutesForAllLocales();
+  const baseUrl = 'https://ai.lovemoney.live';
+  assert.ok(routes.some(route => route.pathname === '/'));
+  assert.ok(routes.some(route => route.pathname === '/en'));
+  assert.deepEqual(routes.filter(route => /^\/ru(?:\/|$)/.test(route.pathname)).map(route => route.pathname), []);
+
+  const discoveryDocuments = {
+    sitemapXml: buildSitemapXml(baseUrl, routes),
+    sitemapTxt: buildSitemapTxt(baseUrl, routes),
+    llmsTxt: buildLlmsTxt(baseUrl, routes),
+  };
+  for (const [name, content] of Object.entries(discoveryDocuments)) {
+    assert.equal(/https:\/\/ai\.lovemoney\.live\/ru(?:[\s/)"<]|$)/.test(content), false, name);
+    assert.equal(content.includes('hreflang="ru"'), false, name);
+  }
+
+  for (const route of routes) {
+    const seo = buildSeoContext({
+      baseUrl,
+      pathname: route.pathname,
+      title: route.title,
+      description: route.description,
+      imagePath: '/og-cardnav.png',
+      type: 'webpage',
+      locale: route.pathname === '/en' || route.pathname.startsWith('/en/') ? 'en' : 'zh',
+    });
+    assert.deepEqual(seo.alternateUrls.map(item => item.locale), ['zh', 'en'], route.pathname);
+    assert.deepEqual(seo.alternateUrls.map(item => item.hreflang), ['zh-CN', 'en'], route.pathname);
+  }
 });
 
 test('cardnav-web sitemap index points crawlers to split sitemap files', () => {
@@ -454,7 +483,6 @@ test('quick plan search SEO metadata uses slug canonical and alternates', () => 
     [
       new URL(pathname, 'https://ai.lovemoney.live/').toString(),
       new URL(`/en${pathname}`, 'https://ai.lovemoney.live/').toString(),
-      new URL(`/ru${pathname}`, 'https://ai.lovemoney.live/').toString(),
     ],
   );
 });
@@ -463,7 +491,7 @@ test('localized routes preserve dotted model ids without treating them as assets
   const modelPath = '/llm-gateway/models/gpt-5.5';
 
   assert.equal(localizePath(modelPath, 'en'), '/en/llm-gateway/models/gpt-5.5');
-  assert.equal(switchLocalePath('/zh/llm-gateway/models/gpt-5.5', 'ru'), '/ru/llm-gateway/models/gpt-5.5');
+  assert.equal(switchLocalePath('/zh/llm-gateway/models/gpt-5.5', 'en'), '/en/llm-gateway/models/gpt-5.5');
   assert.equal(localizePath('/favicon.png', 'en'), '/favicon.png');
   assert.equal(localizePath('/assets/payment-icons/alipay.svg', 'en'), '/assets/payment-icons/alipay.svg');
 
@@ -483,7 +511,6 @@ test('localized routes preserve dotted model ids without treating them as assets
     [
       'https://ai.lovemoney.live/llm-gateway/models/gpt-5.5',
       'https://ai.lovemoney.live/en/llm-gateway/models/gpt-5.5',
-      'https://ai.lovemoney.live/ru/llm-gateway/models/gpt-5.5',
     ],
   );
 });

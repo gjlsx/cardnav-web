@@ -12,3 +12,4 @@
 | ISSUE-008 | P1 | done | Keep raw local and align public export, compressed backups and restore | docs/issues/ISSUE-008.md |
 | ISSUE-009 | P1 | open | Production canonical uses localhost and origin certificate omits aigate.live | docs/issues/ISSUE-009.md |
 | ISSUE-010 | P1 | open | Recheck full-backup restore byte parity for three public snapshots | docs/issues/ISSUE-010.md |
+| ISSUE-011 | P1 | done | Remove Russian locale/content; Chinese/English build verified locally, publication pending | docs/issues/ISSUE-011.md |

@@ -24,12 +24,11 @@ export type LocalizedModelLeaderboardRow = PublicModelLeaderboardRow & {
 
 export type LocalizedModelLeaderboardGroup = ModelLeaderboardGroup<LocalizedModelLeaderboardRow>;
 
-type DisplayCurrency = 'CNY' | 'USD' | 'RUB';
+type DisplayCurrency = 'CNY' | 'USD';
 
 const displayCurrencyByLocale: Record<Locale, DisplayCurrency> = {
   zh: 'CNY',
   en: 'USD',
-  ru: 'RUB',
 };
 
 function formatCurrency(value: number, currency: DisplayCurrency, locale: Locale) {
@@ -46,7 +45,6 @@ function displayCurrencyForLocale(locale: Locale) {
 
 function equivalentPriceForCurrency(price: PublicOfficialPriceRow, currency: DisplayCurrency) {
   if (currency === 'USD') return price.usdPrice;
-  if (currency === 'RUB') return price.rubPrice;
   return price.cnyPrice;
 }
 
@@ -61,7 +59,6 @@ function localizeCountryLabel(countryCode: string, fallback: string, locale: Loc
 function localizeOfficialPriceSource(sourceId: string, fallback: string, locale: Locale) {
   if (sourceId !== 'reference-cardnav-official-price') return fallback;
   if (locale === 'en') return 'CardNav official plan public reference';
-  if (locale === 'ru') return 'Публичная справка CardNav по официальному плану';
   return 'CardNav 官方订阅公开参考';
 }
 
@@ -73,7 +70,6 @@ export function localizeTaskLabel(taskSlug: string, messages: Messages) {
 function localizeLeaderboardSource(sourceId: string, fallback: string, locale: Locale) {
   if (sourceId !== 'reference-cardnav-leaderboard') return fallback;
   if (locale === 'en') return 'CardNav public model ranking reference';
-  if (locale === 'ru') return 'Публичная справка CardNav по рейтингу моделей';
   return 'CardNav 公开模型排行参考';
 }
 

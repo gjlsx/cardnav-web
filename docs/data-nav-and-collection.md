@@ -7,7 +7,7 @@
 - 当前品牌/主域为 AIGATE / `https://aigate.live/`；旧 `ai.lovemoney.live` 保留路径和查询参数并转向新域。9 月 3 日发布 QA 记录旧域 HTTP/HTTPS 308 与新域浏览器结果；本轮未访问生产站。
 - Astro SSR + Node standalone，本机与服务器 Node 入口为 `127.0.0.1:3101`；MySQL/MariaDB `ailovemoney`，公开页读取 runtime 表和 `public_snapshot_entries`。
 - Apache 80/443 承接 AIGATE 与旧域兼容；LikeShop 保持 8086/8090/8095 隔离，不改其 vhost。
-- 代码支持 zh/en/ru，公共布局均提供语言入口。优先建设中文再扩英文是经营顺序，不是“俄语不可用”。本轮未复跑三语浏览器验收。
+- 2026-10-05 用户明确取消俄语：代码仅支持 zh/en，公共布局只提供中英文入口；静态内容、sitemap、hreflang 与 llms.txt 使用同一语言范围。此前三语验收仍作为历史记录，当前构建/发布状态见 CURRENT_STATUS。
 
 | 路由 | 中文导航 | English | 当前用途 |
 |---|---|---|---|

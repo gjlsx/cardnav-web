@@ -1,9 +1,9 @@
 ---
 scope: cardnav-web
-updated_at: 2026-10-05 05:02 Asia/Hong_Kong
+updated_at: 2026-10-05 06:02 Asia/Hong_Kong
 timezone: Asia/Hong_Kong
 tags: [aigate, roadmap, collection, deploy, taskexec]
-summary: Approved sources were captured locally and explicitly merged; only public data and the current build were published, preserving server-only submissions and excluding new raw. All 11 public snapshot hashes match local. Production canonical/origin TLS and full-backup restore parity remain follow-up issues; telemetry stays disabled.
+summary: The approved public-data refresh is deployed with all 11 snapshot hashes matching local. The user then removed Russian: the Chinese/English-only source and build pass tests and actual local browser checks, with production publication pending. Production canonical/origin TLS and full-backup restore parity remain follow-up issues; telemetry stays disabled.
 ---
 
 # Current Status
@@ -23,6 +23,7 @@ summary: Approved sources were captured locally and explicitly merged; only publ
 
 ## Implemented foundation and remaining gaps
 
+- Current source/build language scope: only Chinese and English, following the user's October 5 removal request. Russian translations, content, menus and SEO discovery entries are removed; old `/ru` paths return 404 locally and from the new built server. Node 137/137, typecheck/build, real desktop/mobile bilingual navigation and all discovery endpoints passed. This language change is **local only, pending production publication**; the preceding public release and its three-language evidence below are historical. [ISSUE-011 QA](../taskexec/cardnav-web/docs/qa/issue011.md)
 - Public surfaces: standard-SKU shops, gateway/model details, official subscription references, ranking-reference tabs, help/tools, cooperation/submission, sponsor and community entries. Chinese/English/Russian gateway switching and desktop/390px layouts passed actual local/public browser checks on October 5; some English/Russian reference copy remains Chinese.
 - September 3 added a shared back-to-top control and refreshed the allowlisted data through the existing local raw → merge/import → runtime/snapshot lifecycle.
 - Gateway natural/sponsored ranking separation is implemented; existing sponsor pinning and partial Umami/search/click events remain reusable. They do not prove complete trust governance, qualified referral attribution, advertiser billing, recurring revenue or a merchant analytics system.
@@ -75,7 +76,7 @@ The following is historical repository evidence, not product tests rerun in the 
 
 ## Next TODO
 
-优先在独立批准的配置修复任务处理 ISSUE-009（生产 canonical/构建公开 URL 与新域源站 TLS），并在隔离环境查清 ISSUE-010 的完整备份恢复字节差异。之后维护既有适配器和价格来源覆盖、补齐赞助/翻译验收；外部榜单继续只作来源参考。自测仍需用户提供并批准开源仓库、revision、数据使用、执行模型/服务商和费用上限；生产统计启用不进入本次后续范围，会话数不能冒充周唯一用户，北极星 unavailable。路线仍为 M0 最小计量/M1 核心信任→M3 可信比较→M5a 小范围商业交付，须按各自证据验收，不由本次数据发布代替。
+下一次获批发布需部署仅中英的新构建并核对旧 `/ru` 404；SEO/GEO 范围仅中文和英文，可先独立优化已有页面。优先在独立批准的配置修复任务处理 ISSUE-009（生产 canonical/构建公开 URL 与新域源站 TLS），并在隔离环境查清 ISSUE-010 的完整备份恢复字节差异。之后维护既有适配器和价格来源覆盖、补齐赞助/英文翻译验收；外部榜单继续只作来源参考。自测仍需用户提供并批准开源仓库、revision、数据使用、执行模型/服务商和费用上限；生产统计启用不进入本次后续范围，会话数不能冒充周唯一用户，北极星 unavailable。路线仍为 M0 最小计量/M1 核心信任→M3 可信比较→M5a 小范围商业交付，须按各自证据验收，不由本次数据发布代替。
 
 ## Durable references
 

@@ -8,7 +8,6 @@ import { getMessages } from './i18n/messages.js';
 const ogLocaleByLocale: Record<Locale, string> = {
   zh: 'zh_CN',
   en: 'en_US',
-  ru: 'ru_RU',
 };
 
 export const defaultOgImageWidth = 1200;

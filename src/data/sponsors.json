@@ -8,8 +8,7 @@
       "scaleMode": "contain",
       "alt": {
         "default": "GeniusCoder sponsor logo",
-        "zh": "GeniusCoder 赞助商标志",
-        "ru": "Логотип спонсора GeniusCoder"
+        "zh": "GeniusCoder 赞助商标志"
       }
     },
     "title": {
@@ -17,8 +16,7 @@
     },
     "description": {
       "default": "Stable and affordable GPT API access for AI coding and related tasks. OpenAI SDK compatible for individuals and small teams.",
-      "zh": "为 AI 编程等任务提供稳定经济的 GPT API 接入。保持 OpenAI SDK 兼容，适合个人和小团队长期使用。",
-      "ru": "Стабильный и доступный доступ к GPT API для AI-программирования и похожих задач. Совместим с OpenAI SDK для личного использования и небольших команд."
+      "zh": "为 AI 编程等任务提供稳定经济的 GPT API 接入。保持 OpenAI SDK 兼容，适合个人和小团队长期使用。"
     },
     "url": {
       "default": "https://api.geniuscoder.net/register?aff=JACMJSU7N7PX"
@@ -33,8 +31,7 @@
       "scaleMode": "contain",
       "alt": {
         "default": "Lingxi AI sponsor logo",
-        "zh": "lingxi-ai 赞助商标志",
-        "ru": "Логотип спонсора Lingxi AI"
+        "zh": "lingxi-ai 赞助商标志"
       }
     },
     "title": {
@@ -42,8 +39,7 @@
     },
     "description": {
       "default": "Lingxi AI provides unified, efficient, and affordable aggregated API access, with seamless switching between leading Chinese AI models such as DeepSeek, GLM, and Kimi.",
-      "zh": "Lingxi AI 提供统一、高效、经济的聚合 API 接口，让您无缝切换使用 DeepSeek、GLM、Kimi 等国内领先的 AI 模型。",
-      "ru": "Lingxi AI предоставляет единый, эффективный и доступный доступ к агрегированному API с удобным переключением между ведущими китайскими ИИ-моделями, такими как DeepSeek, GLM и Kimi."
+      "zh": "Lingxi AI 提供统一、高效、经济的聚合 API 接口，让您无缝切换使用 DeepSeek、GLM、Kimi 等国内领先的 AI 模型。"
     },
     "url": {
       "default": "https://api.lingxiaihub.com/sign-up?aff=Pagp"
@@ -59,19 +55,16 @@
       "scaleMode": "contain",
       "alt": {
         "default": "PackyAPI AI API aggregation platform sponsor logo",
-        "zh": "PackyAPI AI API 聚合平台赞助商标志",
-        "ru": "Логотип спонсорской платформы PackyAPI для AI API"
+        "zh": "PackyAPI AI API 聚合平台赞助商标志"
       }
     },
     "title": {
       "default": "PackyAPI established AI API gateway",
-      "zh": "PackyAPI 老牌 AI API 中转站",
-      "ru": "Опытный AI API-шлюз PackyAPI"
+      "zh": "PackyAPI 老牌 AI API 中转站"
     },
     "description": {
       "default": "One-stop access to mainstream AI services such as Claude, GPT, and Gemini, with invoice support.",
-      "zh": "一站式接入 Claude、GPT、Gemini 等主流 AI 服务，可提供发票。",
-      "ru": "Единый доступ к популярным AI-сервисам, включая Claude, GPT и Gemini; доступны счета."
+      "zh": "一站式接入 Claude、GPT、Gemini 等主流 AI 服务，可提供发票。"
     },
     "url": {
       "default": "https://www.packyapi.com/register?aff=Nulo"
@@ -86,8 +79,7 @@
       "scaleMode": "cover",
       "alt": {
         "default": "Yunwu API sponsor logo",
-        "zh": "云雾 API 赞助商标志",
-        "ru": "Логотип спонсора Yunwu API"
+        "zh": "云雾 API 赞助商标志"
       }
     },
     "title": {
@@ -95,8 +87,7 @@
     },
     "description": {
       "default": "Fast and convenient Web API access for developers through a stable, easy-to-use platform that integrates nearly all major AI models.",
-      "zh": "致力于为开发者提供快速、便捷的 Web API 接口调用方案，打造稳定且易于使用的 API 接口平台，一站式集成几乎所有 AI 大模型。",
-      "ru": "Быстрый и удобный доступ к Web API для разработчиков через стабильную и простую платформу, объединяющую почти все основные модели ИИ."
+      "zh": "致力于为开发者提供快速、便捷的 Web API 接口调用方案，打造稳定且易于使用的 API 接口平台，一站式集成几乎所有 AI 大模型。"
     },
     "url": {
       "default": "https://yunwu.ai/register?aff=HV01"
@@ -113,8 +104,7 @@
       "backgroundColor": "#000",
       "alt": {
         "default": "TokenPlus sponsor logo",
-        "zh": "TokenPlus 赞助商标志",
-        "ru": "Логотип спонсора TokenPlus"
+        "zh": "TokenPlus 赞助商标志"
       }
     },
     "title": {
@@ -122,8 +112,7 @@
     },
     "description": {
       "default": "AI Resource & Service Linker Community.",
-      "zh": "AI资源与服务链接器",
-      "ru": "Сообщество для поиска AI-ресурсов и сервисов."
+      "zh": "AI资源与服务链接器"
     },
     "url": {
       "default": "https://www.tokenplus.io/"
@@ -138,19 +127,16 @@
       "scaleMode": "contain",
       "alt": {
         "default": "RackNerd cloud server sponsor banner",
-        "zh": "RackNerd 云主机赞助商横幅",
-        "ru": "Баннер спонсора облачных серверов RackNerd"
+        "zh": "RackNerd 云主机赞助商横幅"
       }
     },
     "title": {
       "default": "RackNerd cloud servers",
-      "zh": "RackNerd云主机",
-      "ru": "Облачные серверы RackNerd"
+      "zh": "RackNerd云主机"
     },
     "description": {
       "default": "1C1G from $21.99/year",
-      "zh": "1C1G 仅需 $21.99/年",
-      "ru": "1C1G от $21.99/год"
+      "zh": "1C1G 仅需 $21.99/年"
     },
     "url": {
       "default": "https://my.racknerd.com/aff.php?aff=20079&pid=952"
@@ -160,8 +146,7 @@
         "color": "#333",
         "text": {
           "default": "2C2G $35.99/year",
-          "zh": "2C2G $35.99/年",
-          "ru": "2C2G $35.99/год"
+          "zh": "2C2G $35.99/年"
         },
         "url": {
           "default": "https://my.racknerd.com/aff.php?aff=20079&pid=953"
@@ -171,8 +156,7 @@
         "color": "#333",
         "text": {
           "default": "3C4G $59.99/year",
-          "zh": "3C4G $59.99/年",
-          "ru": "3C4G $59.99/год"
+          "zh": "3C4G $59.99/年"
         },
         "url": {
           "default": "https://my.racknerd.com/aff.php?aff=20079&pid=954"
@@ -182,8 +166,7 @@
         "color": "#333",
         "text": {
           "default": "6C6G $89.99/year",
-          "zh": "6C6G $89.99/年",
-          "ru": "6C6G $89.99/год"
+          "zh": "6C6G $89.99/年"
         },
         "url": {
           "default": "https://my.racknerd.com/aff.php?aff=20079&pid=955"
@@ -193,8 +176,7 @@
         "color": "#333",
         "text": {
           "default": "7C8G $119.99/year",
-          "zh": "7C8G $119.99/年",
-          "ru": "7C8G $119.99/год"
+          "zh": "7C8G $119.99/年"
         },
         "url": {
           "default": "https://my.racknerd.com/aff.php?aff=20079&pid=956"

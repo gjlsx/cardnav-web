@@ -3,13 +3,11 @@
  */
 import type { Locale } from './config.js';
 import { enMessages } from './en.js';
-import { ruMessages } from './ru.js';
 import { zhMessages, type Messages } from './zh.js';
 
 const messagesByLocale: Record<Locale, Messages> = {
   zh: zhMessages,
   en: enMessages,
-  ru: ruMessages,
 };
 
 export function getMessages(locale: Locale): Messages {

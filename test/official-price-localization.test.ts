@@ -1,5 +1,5 @@
 /**
- * 文件说明: 锁定官方订阅参考价的语言货币和来源展示，不把中文样例来源泄漏到英文/俄文页面。
+ * 文件说明: 锁定官方订阅参考价的语言货币和来源展示，不把中文样例来源泄漏到英文页面。
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -21,15 +21,11 @@ const group: OfficialPriceGroup = {
   appName: 'ChatGPT', planName: 'Plus', displayName: 'ChatGPT Plus', isDefault: true, displayOrder: 10, prices: [price],
 };
 
-test('official price equivalents and reference labels localize for zh en ru', () => {
+test('official price equivalents and reference labels localize for zh en', () => {
   const zh = localizeOfficialPriceGroups([group], 'zh')[0].prices[0];
   const en = localizeOfficialPriceGroups([group], 'en')[0].prices[0];
-  const ru = localizeOfficialPriceGroups([group], 'ru')[0].prices[0];
   assert.equal(zh.equivalentCurrencyCode, 'CNY');
   assert.equal(en.equivalentCurrencyCode, 'USD');
-  assert.equal(ru.equivalentCurrencyCode, 'RUB');
   assert.match(en.equivalentPriceText, /20\.00/);
-  assert.match(ru.equivalentPriceText, /1[\s ]840/);
   assert.equal(en.localizedSourceName, 'CardNav official plan public reference');
-  assert.equal(ru.localizedSourceName, 'Публичная справка CardNav по официальному плану');
 });

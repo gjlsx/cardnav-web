@@ -216,7 +216,7 @@ https://aigate.live/model-leaderboard
 https://aigate.live/guide
 ```
 
-从首页进入模型排行或官方网站，再点一条内部关联到卡网/中转网站。desktop 与 390px、zh/en/ru 至少各看一次主导航。
+从首页进入模型排行或官方网站，再点一条内部关联到卡网/中转网站。desktop 与 390px、zh/en 至少各看一次主导航；俄语已按用户要求移除，发布后旧 `/ru` 路径应为 404。
 
 另从 `https://ai.lovemoney.live/llm-gateway?model=gpt` 进入，核对最终新域、路径和查询参数；直接打开新域不能替代兼容跳转验收。
 

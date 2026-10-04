@@ -1,0 +1,140 @@
+{
+  "local_pages": [
+    {
+      "path": "/",
+      "status": 200
+    },
+    {
+      "path": "/en",
+      "status": 200
+    },
+    {
+      "path": "/shops",
+      "status": 200
+    },
+    {
+      "path": "/en/shops",
+      "status": 200
+    },
+    {
+      "path": "/official-price",
+      "status": 200
+    },
+    {
+      "path": "/en/official-price",
+      "status": 200
+    },
+    {
+      "path": "/ranking-reference",
+      "status": 200
+    },
+    {
+      "path": "/en/ranking-reference",
+      "status": 200
+    },
+    {
+      "path": "/guide",
+      "status": 200
+    },
+    {
+      "path": "/en/guide",
+      "status": 200
+    },
+    {
+      "path": "/en/guide/start-here",
+      "status": 200
+    },
+    {
+      "path": "/en/about",
+      "status": 200
+    }
+  ],
+  "discovery_documents": [
+    {
+      "path": "/robots.txt",
+      "status": 200,
+      "bytes": 551
+    },
+    {
+      "path": "/sitemap.xml",
+      "status": 200,
+      "bytes": 715
+    },
+    {
+      "path": "/sitemap-static.xml",
+      "status": 200,
+      "bytes": 8581
+    },
+    {
+      "path": "/sitemap-guide.xml",
+      "status": 200,
+      "bytes": 20298
+    },
+    {
+      "path": "/sitemap-official-price.xml",
+      "status": 200,
+      "bytes": 17594
+    },
+    {
+      "path": "/sitemap-leaderboard.xml",
+      "status": 200,
+      "bytes": 4728
+    },
+    {
+      "path": "/sitemap-gateway-sites.xml",
+      "status": 200,
+      "bytes": 430509
+    },
+    {
+      "path": "/sitemap-gateway-models.xml",
+      "status": 200,
+      "bytes": 50602
+    },
+    {
+      "path": "/sitemap-shops.xml",
+      "status": 200,
+      "bytes": 17957
+    },
+    {
+      "path": "/sitemap.txt",
+      "status": 200,
+      "bytes": 56781
+    },
+    {
+      "path": "/llms.txt",
+      "status": 200,
+      "bytes": 28055
+    }
+  ],
+  "built_removed_paths": [
+    {
+      "path": "/ru",
+      "status": 404
+    },
+    {
+      "path": "/ru/shops?q=gpt",
+      "status": 404
+    },
+    {
+      "path": "/ru/llm-gateway",
+      "status": 404
+    },
+    {
+      "path": "/ru/guide",
+      "status": 404
+    },
+    {
+      "path": "/ru/guide/start-here",
+      "status": 404
+    },
+    {
+      "path": "/ru/about",
+      "status": 404
+    },
+    {
+      "path": "/ru/partnership",
+      "status": 404
+    }
+  ],
+  "built_server_stopped": true
+}

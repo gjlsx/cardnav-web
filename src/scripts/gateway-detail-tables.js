@@ -9,7 +9,7 @@
   function localizedFallbackPath(pathname) {
     const normalizedPathname = pathname.startsWith('/') ? pathname : `/${pathname}`;
     const [, maybeLocale] = window.location.pathname.split('/');
-    return ['en', 'ru'].includes(maybeLocale) ? `/${maybeLocale}${normalizedPathname}` : normalizedPathname;
+    return maybeLocale === 'en' ? `/${maybeLocale}${normalizedPathname}` : normalizedPathname;
   }
 
   const gatewayLinkPrefix = config.gatewayLinkPrefix || localizedFallbackPath('/llm-gateway');

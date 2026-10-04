@@ -113,7 +113,7 @@ let currentSearchPageMetaPath = shopsMessages.seoSearchPath || '';
 function localizedFallbackPath(pathname) {
   const normalizedPathname = pathname.startsWith('/') ? pathname : `/${pathname}`;
   const [, maybeLocale] = window.location.pathname.split('/');
-  return ['en', 'ru'].includes(maybeLocale) ? `/${maybeLocale}${normalizedPathname}` : normalizedPathname;
+  return maybeLocale === 'en' ? `/${maybeLocale}${normalizedPathname}` : normalizedPathname;
 }
 
 function trackUmamiEvent(eventName, eventData = {}) {

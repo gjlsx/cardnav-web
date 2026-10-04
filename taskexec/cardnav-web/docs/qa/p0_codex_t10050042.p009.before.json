@@ -1,0 +1,108 @@
+{
+  "table_counts": {
+    "catalog_plan_models": 3,
+    "catalog_products": 8,
+    "catalog_unknown_aliases": 0,
+    "collection_batches": 65,
+    "collection_legacy_recovery_backups": 3,
+    "collection_manual_overrides": 0,
+    "collection_raw_payloads": 1363,
+    "collection_raw_records": 5341,
+    "collection_runs": 1362,
+    "collection_sources": 0,
+    "collection_staging_observations": 14,
+    "console_activity_logs": 713,
+    "gateway_model_coverage": 3617,
+    "gateway_model_prices": 3608,
+    "gateway_sites": 435,
+    "measurement_daily_limits": 1,
+    "measurement_events": 1,
+    "model_leaderboards": 12,
+    "official_prices": 22,
+    "public_snapshot_entries": 11,
+    "reference_data_sources": 5,
+    "shop_products": 182,
+    "shop_search_terms": 18,
+    "shop_sites": 30,
+    "shop_site_model_coverage": 0
+  },
+  "snapshot_metadata": [
+    [
+      "gateway-models",
+      "2026-09-12 15:34:19",
+      "ca146c344b5feb69306623d235491d9b33693c80824a28e8f0ee5edde1545c9d"
+    ],
+    [
+      "gateway-reference-ranking",
+      "2026-09-12 15:34:19",
+      "8e42c57e157c67f4bbbbc7d14abc091112fdccd6823193bef8b47498c5ee2d60"
+    ],
+    [
+      "gateway-sites",
+      "2026-09-12 15:34:19",
+      "96626b6529c075cc21249b7ff71bf65ad0496ec5968d342647fb2cf4c1b2155f"
+    ],
+    [
+      "homepage-announcement",
+      "2026-08-29 23:14:39",
+      "9bb4ec64bf29846b0da5d20f6626d030ac8cc49bbb419296ad10202c413eea11"
+    ],
+    [
+      "model-leaderboard-task-slugs",
+      "2026-08-28 11:41:02",
+      "c3300ebd1d38fe91c3a171364047674a5763a34575bbdd29f087101038b2d813"
+    ],
+    [
+      "model-leaderboards",
+      "2026-08-28 11:41:02",
+      "10be4959427d2f01de2d412a3e435467f6d9edf2bf6da5d89c53e4f2a9dc950b"
+    ],
+    [
+      "official-price-catalog",
+      "2026-09-12 14:23:20",
+      "8d11b299fc3787f5177da37299c95db0277fb9a5cefd6ea50ea8dab4e9271489"
+    ],
+    [
+      "official-prices",
+      "2026-09-12 15:34:19",
+      "5b44dc312e24bd40f778e5462fcfcf75fcf7d0c8cdcf33dca0db05b4a0fa6d76"
+    ],
+    [
+      "popular-search-terms",
+      "2026-08-27 23:01:16",
+      "f232e2d1dcc990e37102a379d5e29bea696a6f2c0637da8a7d0e9d8500d8836c"
+    ],
+    [
+      "shop-products",
+      "2026-09-12 15:34:19",
+      "48756604e3d527b58b6949a126f349a2fd4f9332c045d9c70918161925e50162"
+    ],
+    [
+      "shop-products-packed",
+      "2026-08-28 09:11:24",
+      "bbcb42e93b57179f01e1ccb15db0293563c0348e390473ba44fd1bd1f89d3ed9"
+    ]
+  ],
+  "server_only_content_preserved": {
+    "gateway_sites": true,
+    "shop_sites": true
+  },
+  "rollback_snapshot_text_hash_differences": [
+    {
+      "key": "gateway-reference-ranking",
+      "before_hash": "a5096a6e899c830038bda1fcbd7f4841491795ee35db8c744aa4b8e79791bd15",
+      "restored_hash": "8e42c57e157c67f4bbbbc7d14abc091112fdccd6823193bef8b47498c5ee2d60"
+    },
+    {
+      "key": "gateway-sites",
+      "before_hash": "53a813762312001caf392a9a2b4906a6e6781e632ef7a645d2dc6b4d083249f0",
+      "restored_hash": "96626b6529c075cc21249b7ff71bf65ad0496ec5968d342647fb2cf4c1b2155f"
+    },
+    {
+      "key": "shop-products",
+      "before_hash": "61f9605aa1d6640a8138a43f5af161cd97820bf0fbca85d529c423e78f426b1d",
+      "restored_hash": "48756604e3d527b58b6949a126f349a2fd4f9332c045d9c70918161925e50162"
+    }
+  ],
+  "rollback_limit": "3 public payload text hashes differ from original preflight; valid JSON/keys/times/counts preserved. Fresh authorized local snapshots will replace these; final byte hashes must match local."
+}

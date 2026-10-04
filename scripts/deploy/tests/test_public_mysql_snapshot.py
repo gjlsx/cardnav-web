@@ -46,6 +46,7 @@ class PublicSnapshotMySqlTests(unittest.TestCase):
         try:
             expected = {table: repository.query('SELECT COUNT(*) AS n FROM `' + table + '`')[0]['n'] for table in PUBLIC_TABLES}
             raw_before = repository.query('SELECT COUNT(*) AS n FROM collection_raw_records')[0]['n']
+            snapshot_hashes = repository.query('SELECT `key`,SHA2(payload,256) AS hash FROM public_snapshot_entries ORDER BY `key`')
             fixtures = {table: repository.query('SELECT * FROM `' + table + '` LIMIT 1')[0]
                         for table in ('gateway_sites', 'shop_sites', 'gateway_model_prices')}
             definitions = {table: repository.query('SHOW CREATE TABLE `' + table + '`')[0]['Create Table'] for table in PUBLIC_TABLES}
@@ -79,6 +80,7 @@ class PublicSnapshotMySqlTests(unittest.TestCase):
                 self.assertEqual(repository.query('SELECT COUNT(*) AS n FROM gateway_model_prices WHERE id=900000000')[0]['n'], 0)
                 self.assertEqual(repository.query('SELECT url FROM gateway_sites WHERE site_id=%s', ('f' * 64,))[0]['url'], 'https://gateway-publish-test.invalid')
                 self.assertEqual(repository.query('SELECT url FROM shop_sites WHERE id=%s', ('e' * 64,))[0]['url'], 'https://shop-publish-test.invalid')
+                self.assertEqual(repository.query('SELECT `key`,SHA2(payload,256) AS hash FROM public_snapshot_entries ORDER BY `key`'), snapshot_hashes)
             self.assertEqual(repository.query('SELECT COUNT(*) AS n FROM collection_raw_records')[0]['n'], raw_before)
         finally:
             connection.rollback()

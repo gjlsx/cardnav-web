@@ -1,0 +1,49 @@
+{
+  "origin_http_new": "HTTP/1.1 200 OK\r\nDate: Sun, 04 Oct 2026 17:36:56 GMT\r\nServer: Apache/2.4.58 (Ubuntu)\r\ncache-control: public, max-age=300, stale-while-revalidate=86400, stale-if-error=86400\r\ncontent-type: text/html\r\nreferrer-policy: strict-origin-when-cross-origin\r\nvary: Accept-Encoding\r\nx-content-type-options: nosniff",
+  "origin_http_old_path_query": "HTTP/1.1 308 Permanent Redirect\r\nDate: Sun, 04 Oct 2026 17:36:57 GMT\r\nServer: Apache/2.4.58 (Ubuntu)\r\nlocation: https://aigate.live/llm-gateway?model=gpt",
+  "origin_tls_system_trust": "curl: (60) SSL: no alternative certificate subject name matches target host name 'aigate.live'\nMore details here: https://curl.se/docs/sslcerts.html\n\ncurl failed to verify the legitimacy of the server and therefore could not\nestablish a secure connection to it. To learn more about this situation and\nhow to fix it, please visit the web page mentioned above.",
+  "origin_certificate": "issuer=C = US, O = Let's Encrypt, CN = YE1\nsubject=CN = ai.lovemoney.live\nnotBefore=Aug 27 20:08:57 2026 GMT\nnotAfter=Nov 25 20:08:56 2026 GMT\nX509v3 Subject Alternative Name: \n    DNS:ai.lovemoney.live",
+  "origin_https_new": {
+    "/": 200,
+    "/shops": 200,
+    "/llm-gateway": 200,
+    "/official-price": 200,
+    "/model-leaderboard": 200,
+    "/ranking-reference": 200,
+    "/guide": 200,
+    "/en/llm-gateway": 200,
+    "/ru/llm-gateway": 200
+  },
+  "origin_https_old_path_query": "HTTP/1.1 308 Permanent Redirect\r\nDate: Sun, 04 Oct 2026 17:37:08 GMT\r\nServer: Apache/2.4.58 (Ubuntu)\r\nlocation: https://aigate.live/llm-gateway?model=gpt",
+  "services": "active\nactive",
+  "legacy_probe_cleanup": "absent",
+  "upload_dir_absent": true,
+  "backup_gzip": "valid",
+  "backups": [
+    "dtch.yg2022.top.conf-20260828-051718",
+    "ai.lovemoney.live-20261005-012742.tar.gz",
+    "review-p002-20260828-064819",
+    "ailovemoney-20261005-012742.sql.gz"
+  ],
+  "measurement_enabled": false,
+  "public_site_url": "http://127.0.0.1:3101",
+  "likeshop": {
+    "8086": 200,
+    "8090": 200,
+    "8095": 200
+  },
+  "public_https_new": {
+    "/": 403,
+    "/shops": 403,
+    "/llm-gateway": 403,
+    "/official-price": 403,
+    "/model-leaderboard": 403,
+    "/ranking-reference": 403,
+    "/guide": 403,
+    "/en/llm-gateway": 403,
+    "/ru/llm-gateway": 403
+  },
+  "public_https_old": {
+    "transport_error": "[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: certificate has expired (_ssl.c:997)"
+  }
+}

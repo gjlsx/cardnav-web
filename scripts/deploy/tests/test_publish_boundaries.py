@@ -151,6 +151,7 @@ class PublishTests(unittest.TestCase):
 
     def test_success_compresses_backup_and_preserves_newest_and_unrelated_files(self):
         commands, sftp = self.run_publish()
+        self.assertFalse(any('/tmp/ai-page.html' in command for command in commands))
         self.assertTrue(any('gzip -9' in command and 'pipefail' in command for command in commands))
         self.assertTrue(any('gzip -t' in command for command in commands))
         self.assertTrue(any('ailovemoney <' in command for command in commands))

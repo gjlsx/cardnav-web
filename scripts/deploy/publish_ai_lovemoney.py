@@ -173,7 +173,7 @@ def main() -> int:
             session.run("curl -skS -o /dev/null -w 'https443 %{http_code}\\n' --max-time 10 --resolve ai.lovemoney.live:443:127.0.0.1 https://ai.lovemoney.live/")
             for path in ("/", "/shops", "/llm-gateway", "/official-price", "/model-leaderboard", "/guide"):
                 session.run(
-                    f"curl -skS -o /tmp/ai-page.html -w '{path} %{{http_code}} %{{size_download}}\\n' --max-time 20 "
+                    f"curl -skS -o /dev/null -w '{path} %{{http_code}} %{{size_download}}\\n' --max-time 20 "
                     f"--resolve ai.lovemoney.live:443:127.0.0.1 https://ai.lovemoney.live{path}"
                 )
             session.run("curl -sS -o /dev/null -w 'shop_8086 %{http_code}\\n' --max-time 8 -H 'Host: dtch.yg2022.top' http://127.0.0.1:8086/shop/")

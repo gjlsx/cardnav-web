@@ -14,3 +14,4 @@
 | ISSUE-010 | P1 | open | Recheck full-backup restore byte parity for three public snapshots | docs/issues/ISSUE-010.md |
 | ISSUE-011 | P1 | done | Remove Russian locale/content; Chinese/English build verified locally, publication pending | docs/issues/ISSUE-011.md |
 | ISSUE-012 | P1 | done | Refactor existing SEO/GEO content parity, safe JSON and discovery; locally verified, publication pending | docs/issues/ISSUE-012.md |
+| ISSUE-013 | P1 | open | Remove obsolete build pages during standard publication; local archive regression passed | docs/issues/ISSUE-013.md |

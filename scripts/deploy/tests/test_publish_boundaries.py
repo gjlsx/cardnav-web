@@ -2,8 +2,12 @@
 import contextlib
 import io
 import json
+import os
+import shlex
+import shutil
 import stat
 import subprocess
+import tarfile
 import tempfile
 import unittest
 from pathlib import Path
@@ -128,6 +132,39 @@ class PublishTests(unittest.TestCase):
 
             with patch.object(publish, 'load_dotenv', return_value={}), patch.object(publish.subprocess, 'run', side_effect=run):
                 publish.export_sql(target)
+
+    def test_dist_install_removes_obsolete_pages_and_preserves_site_environment(self):
+        tar = shutil.which('tar')
+        if os.name == 'nt':
+            tar = str(Path(os.environ.get('ProgramFiles', r'C:\Program Files')) / 'Git/usr/bin/tar.exe')
+        if not tar or not Path(tar).exists():
+            self.skipTest('GNU tar required for the production extraction regression')
+        commands, _ = self.run_publish()
+        install = next(command for command in commands if command.startswith('tar ') and '/dist.tar.gz' in command)
+        args = shlex.split(install)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            target = root / 'site'
+            stale = target / 'dist/client/ru/guide/index.html'
+            stale.parent.mkdir(parents=True)
+            stale.write_text('obsolete Russian page')
+            environment = target / '.env'
+            environment.write_text('preserve-server-environment')
+            entry = root / 'new/dist/server/entry.mjs'
+            entry.parent.mkdir(parents=True)
+            entry.write_text('new entry')
+            archive = root / 'dist.tar.gz'
+            with tarfile.open(archive, 'w:gz') as bundle:
+                bundle.add(root / 'new/dist', arcname='dist')
+            args[0] = tar
+            args = [archive.name if arg.endswith('/dist.tar.gz') else arg for arg in args]
+            args[args.index('-C') + 1] = target.name
+            env = {**os.environ, 'PATH': str(Path(tar).parent) + os.pathsep + os.environ.get('PATH', '')}
+            result = subprocess.run(args, cwd=root, env=env, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertFalse(stale.exists(), 'removed routes must not survive the next deployment')
+            self.assertEqual((target / 'dist/server/entry.mjs').read_text(), 'new entry')
+            self.assertEqual(environment.read_text(), 'preserve-server-environment')
 
     def test_failure_cleans_uploaded_files_without_pruning_backups(self):
         commands, sftp = self.run_publish('mysql --host=127.0.0.1 --port=3306 --user=root --default-character-set')

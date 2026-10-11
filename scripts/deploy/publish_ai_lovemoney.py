@@ -146,7 +146,8 @@ def main() -> int:
                 hide=mysql_password,
             )
             session.run(f"gzip -t {db_backup}", timeout=120)
-            session.run(f"tar -xzf {remote_dir}/dist.tar.gz -C {WEB_ROOT}", timeout=120)
+            # Remove obsolete build paths (for example deleted locale pages), not .env.
+            session.run(f"tar --recursive-unlink -xzf {remote_dir}/dist.tar.gz -C {WEB_ROOT}", timeout=120)
             session.run(f"test -f {WEB_ROOT}/dist/server/entry.mjs && echo dist_ok")
             session.run(f"test -f {WEB_ROOT}/.env && echo env_kept")
             session.run(

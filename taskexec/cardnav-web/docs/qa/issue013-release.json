@@ -1,0 +1,77 @@
+{
+  "batch_id": "batch-20261011143745-280247",
+  "raw_records": 1418,
+  "merged_records": 1417,
+  "batch_status": "imported",
+  "other_raw_completed_batches": 46,
+  "local_public_counts": {
+    "catalog_plan_models": 3,
+    "catalog_products": 8,
+    "gateway_model_coverage": 4508,
+    "gateway_model_prices": 4499,
+    "gateway_sites": 447,
+    "model_leaderboards": 12,
+    "official_prices": 24,
+    "public_snapshot_entries": 11,
+    "reference_data_sources": 5,
+    "shop_products": 273,
+    "shop_sites": 27,
+    "shop_site_model_coverage": 0
+  },
+  "remote_public_counts": {
+    "catalog_plan_models": 3,
+    "catalog_products": 8,
+    "gateway_model_coverage": 4508,
+    "gateway_model_prices": 4499,
+    "gateway_sites": 448,
+    "model_leaderboards": 12,
+    "official_prices": 24,
+    "public_snapshot_entries": 11,
+    "reference_data_sources": 5,
+    "shop_products": 273,
+    "shop_sites": 31,
+    "shop_site_model_coverage": 0
+  },
+  "public_snapshot_sha256": {
+    "gateway-models": "2be5ee9ed211030de22eb891c0560a617e2e1cf849300bc5e15222f28817e043",
+    "gateway-reference-ranking": "68c858ed3001b28346bb4698f7fec436ec7c09fb842a8f16ff9003a7528a8a0d",
+    "gateway-sites": "47131c9a8d9d2d582fa0426ba5a11e6660e70563b6a556190149a6759d283f37",
+    "homepage-announcement": "9bb4ec64bf29846b0da5d20f6626d030ac8cc49bbb419296ad10202c413eea11",
+    "model-leaderboard-task-slugs": "c3300ebd1d38fe91c3a171364047674a5763a34575bbdd29f087101038b2d813",
+    "model-leaderboards": "10be4959427d2f01de2d412a3e435467f6d9edf2bf6da5d89c53e4f2a9dc950b",
+    "official-price-catalog": "2b9f3d19fb63773ae46807e6a2a7555cc2f397b4be5750d25aef70a7ef05059f",
+    "official-prices": "61d689073d55f8f39ea30a3619029912afe0e44cb632ea98886248e3fb6d5a17",
+    "popular-search-terms": "f232e2d1dcc990e37102a379d5e29bea696a6f2c0637da8a7d0e9d8500d8836c",
+    "shop-products": "db39626c651aa73de443e078701e4c1dc1ddfe2e61c4507dd85d4a7951402e89",
+    "shop-products-packed": "bbcb42e93b57179f01e1ccb15db0293563c0348e390473ba44fd1bd1f89d3ed9"
+  },
+  "remote_only_preserved_fingerprints": {
+    "gateway_sites": {
+      "6bec6e8b1e3d444a023ea6d7f85011e759b552d3bd53e2bbeff583477b40c1ac": "ccb4da1c5f71189ad6eff683fcacbdef51c88902b99984a3f73610e7f4b4db12"
+    },
+    "shop_sites": {
+      "55c00b1616490f0208c6b963ca165fa50b6b826db8d675fdb7321f28470c440c": "ef961be2f14c42316d5097f184ade238df9482bed6eb9ec8c5e0c92dc0d318b0",
+      "70e3e9e5a44332a63aa9281ef76d793d237721fbd7436fa63c8605da962f2b45": "b683792d19914bbc1943e72be8a577c9a60f1c8eca71ce7fb9a9d9906420c7cc",
+      "bbfa830c386194ee3da950d476de394cc12b06965f336fc262af45e08deb4b94": "e38b78f003de973c91d03f0a6c4637335f44a7696e6def9d0585df9b9575e300",
+      "f58b621f0563329996de9a345b4b0560acc7190e1c30478bbe5f98007248963b": "ca948f8f16a64b9e073ac590b0c053f0dec2f6a738bd2eaf188e6ee0cc774ddf"
+    }
+  },
+  "unchanged_remote_excluded_counts": {
+    "catalog_unknown_aliases": 0,
+    "collection_batches": 65,
+    "collection_legacy_recovery_backups": 3,
+    "collection_manual_overrides": 0,
+    "collection_raw_payloads": 1363,
+    "collection_raw_records": 5341,
+    "collection_runs": 1362,
+    "collection_sources": 0,
+    "collection_staging_observations": 14,
+    "console_activity_logs": 713,
+    "measurement_daily_limits": 1,
+    "measurement_events": 1,
+    "shop_search_terms": 18
+  },
+  "snapshot_hashes_matched": 11,
+  "new_batch_remote_raw": 0,
+  "backup_stamp": "20261011-223927"
+}

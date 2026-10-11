@@ -1,0 +1,156 @@
+{
+  "results": [
+    {
+      "route": "/",
+      "status": 200,
+      "url": "http://127.0.0.1:3101/",
+      "title": "AIGATE - 一站式 AI 大模型账号购买导航",
+      "h1": [
+        "No islands detected.",
+        "Audit",
+        "No accessibility or performance issues detected.",
+        " Settings"
+      ]
+    },
+    {
+      "route": "/shops",
+      "status": 200,
+      "url": "http://127.0.0.1:3101/shops",
+      "title": "卡网商品 - AIGATE",
+      "h1": [
+        "AI 卡网商品",
+        "No islands detected.",
+        "Audit",
+        "No accessibility or performance issues detected.",
+        " Settings"
+      ]
+    },
+    {
+      "route": "/llm-gateway",
+      "status": 200,
+      "url": "http://127.0.0.1:3101/llm-gateway",
+      "title": "AI 大模型 API 中转站 - AIGATE",
+      "h1": [
+        "AI 大模型 API 中转站",
+        "No islands detected.",
+        "Audit",
+        "No accessibility or performance issues detected.",
+        " Settings"
+      ]
+    },
+    {
+      "route": "/official-price",
+      "status": 200,
+      "url": "http://127.0.0.1:3101/official-price",
+      "title": "官方网站 - AI 订阅价格参考 - AIGATE",
+      "h1": [
+        "ChatGPT Plus 价格参考",
+        "No islands detected.",
+        "Audit",
+        "No accessibility or performance issues detected.",
+        " Settings"
+      ]
+    },
+    {
+      "route": "/model-leaderboard",
+      "status": 200,
+      "url": "http://127.0.0.1:3101/model-leaderboard",
+      "title": "模型排行 - AIGATE",
+      "h1": [
+        "编程模型排行",
+        "No islands detected.",
+        "Audit",
+        "No accessibility or performance issues detected.",
+        " Settings"
+      ]
+    },
+    {
+      "route": "/ranking-reference",
+      "status": 200,
+      "url": "http://127.0.0.1:3101/ranking-reference",
+      "title": "排名参考 - AIGATE",
+      "h1": [
+        "排名参考",
+        "No islands detected.",
+        "Audit",
+        "No accessibility or performance issues detected.",
+        " Settings"
+      ]
+    },
+    {
+      "route": "/guide",
+      "status": 200,
+      "url": "http://127.0.0.1:3101/guide",
+      "title": "开始向导 - AIGATE",
+      "h1": [
+        "开始向导",
+        "开始向导",
+        "No islands detected.",
+        "Audit",
+        "No accessibility or performance issues detected.",
+        " Settings"
+      ]
+    },
+    {
+      "route": "/en/llm-gateway",
+      "status": 200,
+      "url": "http://127.0.0.1:3101/en/llm-gateway",
+      "title": "AI model API gateways - AIGATE",
+      "h1": [
+        "AI model API gateways",
+        "No islands detected.",
+        "Audit",
+        "No accessibility or performance issues detected.",
+        " Settings"
+      ]
+    },
+    {
+      "route": "/ru/llm-gateway",
+      "status": 404,
+      "url": "http://127.0.0.1:3101/ru/llm-gateway",
+      "title": "404: Not Found",
+      "h1": [
+        "404:  Not found"
+      ]
+    },
+    {
+      "route": "/ru/guide/",
+      "status": 404,
+      "url": "http://127.0.0.1:3101/ru/guide/",
+      "title": "404: Not Found",
+      "h1": [
+        "404:  Not found"
+      ]
+    },
+    {
+      "route": "/ru/about/",
+      "status": 404,
+      "url": "http://127.0.0.1:3101/ru/about/",
+      "title": "404: Not Found",
+      "h1": [
+        "404:  Not found"
+      ]
+    },
+    {
+      "paginationBefore": 20,
+      "after": 40
+    },
+    {
+      "detail": "http://127.0.0.1:3101/llm-gateway/adgql-kukuai-fyi",
+      "h1": "kukuai"
+    },
+    {
+      "mobile": {
+        "width": 390,
+        "documentWidth": 375,
+        "title": "AI model API gateways - AIGATE"
+      }
+    },
+    {
+      "noJsShops": 200,
+      "tableRows": 100,
+      "jsonLdCount": 1
+    }
+  ],
+  "errors": []
+}

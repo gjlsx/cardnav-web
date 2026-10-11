@@ -19,3 +19,5 @@ The user explicitly requested removal of Russian from the project; only Chinese 
 Targeted RED 30/36 -> GREEN 36/36; full Node suite 137/137; typecheck/build passed. The real desktop/mobile language menus contain only Chinese/English; all eleven discovery endpoints exclude Russian. Seven removed paths return 404 in both the restarted managed dev server and the built production server. Original currency data and historical records remain unchanged.
 
 Detailed evidence: [QA](../qa/issue011.md), [HTTP checks](../qa/issue011.http.json), desktop/mobile screenshots. No production release occurred in this fix.
+
+Publication follow-up, 2026-10-11: the separately authorized public-data refresh deployed this build. Public Chrome confirmed `/ru/llm-gateway`, `/ru/guide/` and `/ru/about/` return 404; Chinese/English pages and mobile layout passed. ISSUE-013 prevents obsolete prerendered pages from surviving the standard archive installation. [Release QA](../qa/issue013.md).

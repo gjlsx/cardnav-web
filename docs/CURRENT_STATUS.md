@@ -1,16 +1,16 @@
 ---
 scope: cardnav-web
-updated_at: 2026-10-05 06:28 Asia/Hong_Kong
+updated_at: 2026-10-11 22:45 Asia/Hong_Kong
 timezone: Asia/Hong_Kong
 tags: [aigate, roadmap, collection, deploy, taskexec]
-summary: The approved public-data refresh is deployed with all 11 snapshot hashes matching local. Chinese/English-only source and the existing-page SEO/GEO refactor now pass tests, build and actual local browser/built-runtime checks; publication is pending. Production canonical/origin TLS and full-backup restore parity remain follow-up issues; telemetry stays disabled.
+summary: The October 11 approved one-shot data refresh, Chinese/English-only build and existing-page SEO/GEO fixes are deployed. All 11 snapshot hashes and five preserved server-only submissions match verification. Standard publication now removes obsolete build pages. Production canonical/origin TLS and full-backup restore parity remain follow-up issues; telemetry stays disabled.
 ---
 
 # Current Status
 
 ## Current product and approved direction
 
-- Brand/domain: **AIGATE**, [aigate.live](https://aigate.live/). Latest release 2026-10-05: actual public Chrome HTTPS pages returned 200 and legacy `/llm-gateway?model=gpt` redirected 308 with path/query preserved. Default Python-client 403/TLS errors and direct-origin new-domain certificate failure are separate evidence, not successful HTTPS probes.
+- Brand/domain: **AIGATE**, [aigate.live](https://aigate.live/). Latest release 2026-10-11: actual public Chrome HTTPS pages returned 200; legacy `/llm-gateway?model=gpt` arrived on the new domain with path/query preserved. Removed Russian dynamic/prerendered paths returned 404. Direct-origin new-domain certificate failure remains separate from successful public-browser HTTPS evidence.
 - Product goal: credible AI purchasing decisions and measurable referrals. SEO/GEO are acquisition methods.
 - Monetization order: fixed sponsorship, labeled paid placement and advertising; then referrals to specified operator-owned gateway/commercial sites with affiliation disclosure.
 - Organic ranking and scoring remain independent of sponsorship or ownership. Gateway natural/sponsored split from tasklist09122137 is now deployed and locally/production verified within available data; no real sponsor=true gateway exists for browser branch coverage. Transparent composite scoring remains a direction, with formula/evidence still pending.
@@ -23,8 +23,8 @@ summary: The approved public-data refresh is deployed with all 11 snapshot hashe
 
 ## Implemented foundation and remaining gaps
 
-- October 5 existing-page SEO/GEO review/refactor is complete locally: safe HTML JSON, filtered shop SSR/ItemList parity, recoverable API errors, bilingual discovery entrances, valid sitemap dates and WebPage semantics. Node 156/156, typecheck/build, nine actual no-JS/enhanced page variants, desktop/mobile/API failure-retry and the actual built server passed. Production publication remains pending; no ranking formula, collection/import or telemetry was added. English ranking-reference content remains mostly Chinese. [ISSUE-012 QA](../taskexec/cardnav-web/docs/qa/issue012.md)
-- Current source/build language scope: only Chinese and English, following the user's October 5 removal request. Russian translations, content, menus and SEO discovery entries are removed; old `/ru` paths return 404 locally and from the new built server. Node 137/137, typecheck/build, real desktop/mobile bilingual navigation and all discovery endpoints passed. This language change is **local only, pending production publication**; the preceding public release and its three-language evidence below are historical. [ISSUE-011 QA](../taskexec/cardnav-web/docs/qa/issue011.md)
+- October 5 existing-page SEO/GEO review/refactor is complete: safe HTML JSON, filtered shop SSR/ItemList parity, recoverable API errors, bilingual discovery entrances, valid sitemap dates and WebPage semantics. Node 156/156, typecheck/build, nine actual no-JS/enhanced page variants, desktop/mobile/API failure-retry and the actual built server passed. Published October 11; public no-JS product/ItemList parity passed. The refactor added no ranking formula, collection/import or telemetry. English ranking-reference content remains mostly Chinese. [ISSUE-012 QA](../taskexec/cardnav-web/docs/qa/issue012.md)
+- Current source/build language scope: only Chinese and English, following the user's October 5 removal request. Russian translations, content, menus and SEO discovery entries are removed. The October 5 local verification passed Node 137/137, typecheck/build, real desktop/mobile bilingual navigation and discovery endpoints. **Published October 11**; old Russian dynamic and prerendered paths now return 404 in production. Earlier three-language release evidence below is historical. [ISSUE-011 QA](../taskexec/cardnav-web/docs/qa/issue011.md)
 - Public surfaces: standard-SKU shops, gateway/model details, official subscription references, ranking-reference tabs, help/tools, cooperation/submission, sponsor and community entries. Chinese/English/Russian gateway switching and desktop/390px layouts passed actual local/public browser checks on October 5; some English/Russian reference copy remains Chinese.
 - September 3 added a shared back-to-top control and refreshed the allowlisted data through the existing local raw → merge/import → runtime/snapshot lifecycle.
 - Gateway natural/sponsored ranking separation is implemented; existing sponsor pinning and partial Umami/search/click events remain reusable. They do not prove complete trust governance, qualified referral attribution, advertiser billing, recurring revenue or a merchant analytics system.
@@ -43,7 +43,15 @@ summary: The approved public-data refresh is deployed with all 11 snapshot hashe
 - Production serves public data and does not run a collector/scheduler. LikeShop ports 8086/8090/8095 stay isolated. Public browser routes do not collect or write collection data.
 - Source facts, upstream ranks, editorial judgment and sponsorship are distinct. Do not present upstream rank or initial score 50 as a newly verified AIGATE score.
 
-## Latest verified release — 2026-10-05
+## Latest verified release — 2026-10-11
+
+- User-authorized single capture: batch `batch-20261011143745-280247`, 1,418 valid raw records, zero final source failures; 439 CardNav details completed with one recovered connection retry. Explicit merge processed 1,417 records; the 46 other historical raw_completed batches remain unprocessed. PriceAI transit again yielded no importable rows; gateway prices came from CardNav details.
+- Production: 448 gateway entities (447 local plus one preserved submission), 31 shops (27 local plus four preserved submissions), 273 products, 4,499 gateway prices, 4,508 coverage rows, 24 official prices and 11 snapshots. Public snapshot UI lists 447 gateways. All 11 payload SHA-256 hashes match local; all five server-only submission fingerprints and all 13 excluded-table counts are unchanged. No raw from the new batch was uploaded.
+- Current Chinese/English and ISSUE-012 builds are deployed. Public Chrome HTTPS, eight main page/language variants, detail/pagination, desktop/390px and no-JS product/ItemList parity passed. Removed `/ru/llm-gateway`, `/ru/guide/` and `/ru/about/` return 404. Standard archive overlay retained removed files; ISSUE-013 fixes this in the existing publisher with a real archive regression, commit `b0fceb9`.
+- Node 156/156, Crawlee 45/45, deployment 12/12 including real TEMP MySQL and archive extraction regressions, typecheck/build passed. Site/database backup stamp `20261011-223927`; gzip validated, temporary uploads removed, latest backup of each kind retained. LikeShop ports each 200, services active, no production collector/timer. Managed local dev remains at 3101.
+- ISSUE-009 remains confirmed: production canonical uses localhost and direct-origin new-domain TLS has a certificate-name mismatch. Public Chrome HTTPS success does not resolve origin TLS. ISSUE-010 full-backup restore parity and the existing English/sponsor-entity acceptance gaps remain open. [Release QA](../taskexec/cardnav-web/docs/qa/issue013.md)
+
+## Historical verified release — 2026-10-05
 
 - One approved local capture: batch `batch-20261004165548-093021`, 1,382 valid raw records, no source failures; explicit merge imported 1,381 runtime records. Other 46 historical raw_completed batches were not drained. PriceAI transit yielded no importable rows; updated gateway prices came from CardNav details, so not all upstream prices are claimed fresh.
 - Production database: 445 gateway entities (444 local plus one preserved server-only submission), 30 shops (27 local plus three preserved submissions), 229 shop products, 4,443 gateway price rows, 4,452 coverage rows, 24 official price rows and 11 snapshots. Public snapshot UI lists 444 gateways; preserved server submissions were not silently added to the approved collected snapshot.
@@ -77,7 +85,7 @@ The following is historical repository evidence, not product tests rerun in the 
 
 ## Next TODO
 
-下一次获批发布需部署仅中英及 ISSUE-012 SEO/GEO 修复的新构建，核对旧 `/ru` 404、无脚本商品正文/JSON-LD 一致性和发现入口。优先在独立批准的配置修复任务处理 ISSUE-009（生产 canonical/构建公开 URL 与新域源站 TLS），并在隔离环境查清 ISSUE-010 的完整备份恢复字节差异。之后维护既有适配器和价格来源覆盖、补齐赞助/英文翻译验收；外部榜单继续只作来源参考。自测仍需用户提供并批准开源仓库、revision、数据使用、执行模型/服务商和费用上限；生产统计启用不进入本次后续范围，会话数不能冒充周唯一用户，北极星 unavailable。路线仍为 M0 最小计量/M1 核心信任→M3 可信比较→M5a 小范围商业交付，须按各自证据验收，不由本次数据发布代替。
+仅中英及 ISSUE-012 新构建已于 10 月 11 日发布，旧 `/ru` 404、无脚本商品正文/JSON-LD 一致性已验收。优先在独立批准的配置修复任务处理 ISSUE-009（生产 canonical/构建公开 URL 与新域源站 TLS），并在隔离环境查清 ISSUE-010 的完整备份恢复字节差异。之后维护既有适配器和价格来源覆盖、补齐赞助/英文翻译验收；外部榜单继续只作来源参考。自测仍需用户提供并批准开源仓库、revision、数据使用、执行模型/服务商和费用上限；生产统计启用不进入本次后续范围，会话数不能冒充周唯一用户，北极星 unavailable。路线仍为 M0 最小计量/M1 核心信任→M3 可信比较→M5a 小范围商业交付，须按各自证据验收，不由本次数据发布代替。
 
 ## Durable references
 

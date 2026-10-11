@@ -25,3 +25,5 @@ The user requested review and refactoring of the existing SEO/GEO code for under
 All identified scoped defects were corrected with targeted regressions and independent cross-review. Final Node tests 156/156, typecheck 0 errors/warnings/hints and build passed. Nine real local page variants preserve SSR/enhanced name/price/stock/time and JSON-LD parity; HTTP503/network failures retain initial rows and allow retry. English desktop/mobile controls and a separate actual built-server smoke check passed.
 
 Cross-review also caught and corrected SSR currency/aggregate-refresh display mismatch. Detailed evidence and reproduction: [QA](../qa/issue012.md), [built HTTP](../qa/issue012.built-http.json). Production publication, ISSUE-009 and existing English ranking-reference content gaps remain outside this local fix.
+
+Publication follow-up, 2026-10-11: the separately authorized public-data refresh deployed this build. Public Chrome verified main pages, detail/pagination, English mobile layout and no-JavaScript product/ItemList name/order parity. ISSUE-009 and existing English reference-copy gaps remain. [Release QA](../qa/issue013.md).

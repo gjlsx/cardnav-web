@@ -1,0 +1,128 @@
+{
+  "results": [
+    {
+      "route": "/",
+      "status": 200,
+      "url": "https://aigate.live/",
+      "title": "AIGATE - 一站式 AI 大模型账号购买导航",
+      "h1": []
+    },
+    {
+      "route": "/shops",
+      "status": 200,
+      "url": "https://aigate.live/shops",
+      "title": "卡网商品 - AIGATE",
+      "h1": [
+        "AI 卡网商品"
+      ]
+    },
+    {
+      "route": "/llm-gateway",
+      "status": 200,
+      "url": "https://aigate.live/llm-gateway",
+      "title": "AI 大模型 API 中转站 - AIGATE",
+      "h1": [
+        "AI 大模型 API 中转站"
+      ]
+    },
+    {
+      "route": "/official-price",
+      "status": 200,
+      "url": "https://aigate.live/official-price",
+      "title": "官方网站 - AI 订阅价格参考 - AIGATE",
+      "h1": [
+        "ChatGPT Plus 价格参考"
+      ]
+    },
+    {
+      "route": "/model-leaderboard",
+      "status": 200,
+      "url": "https://aigate.live/model-leaderboard",
+      "title": "模型排行 - AIGATE",
+      "h1": [
+        "编程模型排行"
+      ]
+    },
+    {
+      "route": "/ranking-reference",
+      "status": 200,
+      "url": "https://aigate.live/ranking-reference",
+      "title": "排名参考 - AIGATE",
+      "h1": [
+        "排名参考"
+      ]
+    },
+    {
+      "route": "/guide",
+      "status": 200,
+      "url": "https://aigate.live/guide",
+      "title": "开始向导 - AIGATE",
+      "h1": [
+        "开始向导",
+        "开始向导"
+      ]
+    },
+    {
+      "route": "/en/llm-gateway",
+      "status": 200,
+      "url": "https://aigate.live/en/llm-gateway",
+      "title": "AI model API gateways - AIGATE",
+      "h1": [
+        "AI model API gateways"
+      ]
+    },
+    {
+      "route": "/ru/llm-gateway",
+      "status": 404,
+      "url": "https://aigate.live/ru/llm-gateway",
+      "title": "404: Not Found",
+      "h1": [
+        "404:  Not found"
+      ]
+    },
+    {
+      "route": "/ru/guide/",
+      "status": 404,
+      "url": "https://aigate.live/ru/guide/",
+      "title": "404: Not Found",
+      "h1": [
+        "404:  Not found"
+      ]
+    },
+    {
+      "route": "/ru/about/",
+      "status": 404,
+      "url": "https://aigate.live/ru/about/",
+      "title": "404: Not Found",
+      "h1": [
+        "404:  Not found"
+      ]
+    },
+    {
+      "paginationBefore": 20,
+      "after": 40
+    },
+    {
+      "detail": "https://aigate.live/llm-gateway/adgql-kukuai-fyi",
+      "h1": "kukuai"
+    },
+    {
+      "mobile": {
+        "width": 390,
+        "documentWidth": 375,
+        "title": "AI model API gateways - AIGATE"
+      }
+    },
+    {
+      "legacyRedirect": "https://aigate.live/llm-gateway?model=gpt",
+      "status": 200
+    },
+    {
+      "itemListParity": true,
+      "noJsShops": 200,
+      "tableRows": 100,
+      "jsonLdCount": 1
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,300 @@
+{
+  "date": "2026-10-27 Asia/Hong_Kong",
+  "request": "更新采集数据,更新服务器数据",
+  "accepted_collection": {
+    "batches": [
+      {
+        "batch_id": "batch-20261026184818-259911",
+        "status": "imported",
+        "started_at": "2026-10-27 02:48:18",
+        "finished_at": "2026-10-26 18:53:11",
+        "error_summary": null,
+        "raw": [
+          {
+            "source_id": "priceai-card-subscriptions",
+            "record_kind": "shop_product",
+            "validation_state": "valid",
+            "n": 68
+          }
+        ],
+        "payloads": [
+          {
+            "source_id": "priceai-card-subscriptions",
+            "n": 1,
+            "max_body_bytes": 639188
+          }
+        ]
+      },
+      {
+        "batch_id": "batch-20261026184842-420431",
+        "status": "imported",
+        "started_at": "2026-10-27 02:48:42",
+        "finished_at": "2026-10-26 18:53:11",
+        "error_summary": null,
+        "raw": [
+          {
+            "source_id": "priceai-official-api",
+            "record_kind": "official_plan",
+            "validation_state": "valid",
+            "n": 12
+          }
+        ],
+        "payloads": [
+          {
+            "source_id": "priceai-official-api",
+            "n": 1,
+            "max_body_bytes": 399228
+          }
+        ]
+      },
+      {
+        "batch_id": "batch-20261026184848-383847",
+        "status": "imported",
+        "started_at": "2026-10-27 02:48:48",
+        "finished_at": "2026-10-26 18:53:11",
+        "error_summary": null,
+        "raw": [],
+        "payloads": [
+          {
+            "source_id": "priceai-transit-api",
+            "n": 1,
+            "max_body_bytes": 1625982
+          }
+        ]
+      },
+      {
+        "batch_id": "batch-20261026184852-002432",
+        "status": "imported",
+        "started_at": "2026-10-27 02:48:52",
+        "finished_at": "2026-10-26 18:53:12",
+        "error_summary": null,
+        "raw": [
+          {
+            "source_id": "hvoyai-awesome-ai-api",
+            "record_kind": "gateway_site",
+            "validation_state": "valid",
+            "n": 957
+          }
+        ],
+        "payloads": [
+          {
+            "source_id": "hvoyai-awesome-ai-api",
+            "n": 1,
+            "max_body_bytes": 786105
+          }
+        ]
+      },
+      {
+        "batch_id": "batch-20261026190418-511953",
+        "status": "imported",
+        "started_at": "2026-10-27 03:04:18",
+        "finished_at": "2026-10-26 19:05:00",
+        "error_summary": null,
+        "raw": [
+          {
+            "source_id": "cardnav-gateway-details",
+            "record_kind": "gateway_site",
+            "validation_state": "valid",
+            "n": 451
+          }
+        ],
+        "payloads": [
+          {
+            "source_id": "cardnav-gateway-details",
+            "n": 452,
+            "max_body_bytes": 4194727
+          },
+          {
+            "source_id": "priceai-transit-models",
+            "n": 1,
+            "max_body_bytes": 856868
+          }
+        ]
+      }
+    ],
+    "raw_records": 1488,
+    "other_raw_completed_batches": 46,
+    "public_runtime_counts": {
+      "gateway_sites": 464,
+      "gateway_model_prices": 4752,
+      "gateway_model_coverage": 5120,
+      "shop_sites": 27,
+      "shop_products": 327,
+      "official_prices": 24,
+      "model_leaderboards": 12,
+      "public_snapshot_entries": 11
+    }
+  },
+  "local_public_counts": {
+    "catalog_plan_models": 3,
+    "catalog_products": 8,
+    "gateway_model_coverage": 5120,
+    "gateway_model_prices": 4752,
+    "gateway_sites": 464,
+    "model_leaderboards": 12,
+    "official_prices": 24,
+    "public_snapshot_entries": 11,
+    "reference_data_sources": 5,
+    "shop_products": 327,
+    "shop_site_model_coverage": 0,
+    "shop_sites": 27
+  },
+  "remote_public_counts": {
+    "catalog_plan_models": 3,
+    "catalog_products": 8,
+    "gateway_model_coverage": 5120,
+    "gateway_model_prices": 4752,
+    "gateway_sites": 465,
+    "model_leaderboards": 12,
+    "official_prices": 24,
+    "public_snapshot_entries": 11,
+    "reference_data_sources": 5,
+    "shop_products": 327,
+    "shop_site_model_coverage": 0,
+    "shop_sites": 35
+  },
+  "snapshot_sha256": {
+    "gateway-models": "1a6127c1241b5288feabcb2a53d0da8619ea7281a169be31c5b3bf865e822371",
+    "gateway-reference-ranking": "1113b08d322b297fd91f4a7c1c77ae84e506f330b32c4877bd07611408d47f44",
+    "gateway-sites": "176f1ef74af5007004c0d5fc8766635dc3824e5b1df37cfbe28f4c5d3e5eedfd",
+    "homepage-announcement": "9bb4ec64bf29846b0da5d20f6626d030ac8cc49bbb419296ad10202c413eea11",
+    "model-leaderboard-task-slugs": "c3300ebd1d38fe91c3a171364047674a5763a34575bbdd29f087101038b2d813",
+    "model-leaderboards": "10be4959427d2f01de2d412a3e435467f6d9edf2bf6da5d89c53e4f2a9dc950b",
+    "official-price-catalog": "fbca68fb44989803506f19649ad8dc178ac27d064eeb7e13a766188dce217d8c",
+    "official-prices": "3c582704b58e18e081c67d16711223f80f8ea4cb2f78135c789d3e4d4e74fc3e",
+    "popular-search-terms": "f232e2d1dcc990e37102a379d5e29bea696a6f2c0637da8a7d0e9d8500d8836c",
+    "shop-products": "c7b4f729580a8e204145639603b67bc0a623e9b3fe63367a93ab1126f647e628",
+    "shop-products-packed": "bbcb42e93b57179f01e1ccb15db0293563c0348e390473ba44fd1bd1f89d3ed9"
+  },
+  "snapshot_hashes_matched": 11,
+  "preserved_server_only_fingerprints": {
+    "gateway_sites": {
+      "6bec6e8b1e3d444a023ea6d7f85011e759b552d3bd53e2bbeff583477b40c1ac": "08d4c69e97cd87655ee34c661b375229ffa3400f0c0f20a06bf767326d9d094c"
+    },
+    "shop_sites": {
+      "51be967ed6bc2b5146db13db0a4fa411ef2f930cd3abf228f819016c98fadd50": "f24298266702b8a2736ac8e2aad3fab1e782abe553ca695d064220db2476a3b0",
+      "543b7cb22ce89d2f89f9aa442501dc2217107318328bc2b81d327a0b8ca40f25": "5ad9a6ce7e2b15221560f15c7de516f20eed09917fa996869024924c1fbcca7b",
+      "55c00b1616490f0208c6b963ca165fa50b6b826db8d675fdb7321f28470c440c": "27a398ebf58940ea5c6d3ddb15663879f87d9aa76b5b80f189c143adb3c78d53",
+      "68c4b39682198d8553b709a18569f0c9cb4414db8083038f71cfd6d2ee4ba02a": "4ae483e173709637bc36d3b6ea50331f24c7b0f87a3b687022b7ea04365dcdb6",
+      "70e3e9e5a44332a63aa9281ef76d793d237721fbd7436fa63c8605da962f2b45": "2d43beaf5a84fce4c85aa174dc2f1d34411bf674e08abccd79426135c09e0f35",
+      "bbfa830c386194ee3da950d476de394cc12b06965f336fc262af45e08deb4b94": "020deb13bf0654550c507a11cb5c254b0fba89a054e7006ead4faf8b1443c9b3",
+      "e0a58ee6c2f81aa495b689eab26fad2d12cf47deae6a0dc72398e82ea2837db6": "43f8647e5c4cb39f4c722e7980b1cc8c6edf0e53d310829e3ac586adf04b374a",
+      "f58b621f0563329996de9a345b4b0560acc7190e1c30478bbe5f98007248963b": "87e433ed1c9bf182f5d7e51c2aeab2f1b70ef85a030b65ed9c551af40fdf6b7f"
+    }
+  },
+  "excluded_table_counts": {
+    "catalog_unknown_aliases": 0,
+    "collection_batches": 65,
+    "collection_legacy_recovery_backups": 3,
+    "collection_manual_overrides": 0,
+    "collection_raw_payloads": 1363,
+    "collection_raw_records": 5341,
+    "collection_runs": 1362,
+    "collection_sources": 0,
+    "collection_staging_observations": 14,
+    "console_activity_logs": 713,
+    "measurement_daily_limits": 1,
+    "measurement_events": 1,
+    "shop_search_terms": 26
+  },
+  "excluded_table_sha256": {
+    "catalog_unknown_aliases": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "collection_batches": "8c666030ef5bfcc066d78ba369898bc4545987fce0e8ec48e04aafd9217453cd",
+    "collection_legacy_recovery_backups": "c4674bcc271d49bf39180b3b1d3088110edfa406904e7941b3a13da642d234bc",
+    "collection_manual_overrides": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "collection_raw_payloads": "895edbd81679d044aadcd794265facd98c13aa2b49ebafe9636356a188ca294b",
+    "collection_raw_records": "7baa7abc17d6a746e96000f4391d45d4e224217f6b3b6342bdabe0a041a9c763",
+    "collection_runs": "2838c90a2e9aab9ebaa30725551d9c687208a5ca6ce4fef528209f6007c54801",
+    "collection_sources": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "collection_staging_observations": "5e0ac252947f37d7a13beb6e869958b23a970784b6c2a9361d34834abfdf342d",
+    "console_activity_logs": "1d8dc34fbff12f56d29ce93101713e0475f74a71bc5675db21c16cfde61af9bd",
+    "measurement_daily_limits": "ba3b63c53558e9f81791f0af8e792d332a9773fef0c1f17c2ac737af30a8805d",
+    "measurement_events": "79de674833febc6357d11a15886eadc7bc134c357f2322bcdc93dfa8477222fe",
+    "shop_search_terms": "e2d7fae4c02fbff3c5841074a927a8e2e4dcb9363a5c86ecf6e03eb9f3c01898"
+  },
+  "excluded_counts_and_hashes_unchanged": true,
+  "approved_sidrune_merge": true,
+  "sidrune_new_id": "collected-sidrune.ai",
+  "sidrune_new_slug": "sidrune-ai",
+  "backup": "/www/wwwroot/ai.lovemoney.live-backups/ailovemoney-20261027-031155.sql.gz",
+  "new_batch_remote_raw_records": 0,
+  "build_sha256": "3a2ca363af5577815fb48e3a9c5d14cc31a92598bfd04e923036b46893822128",
+  "build_unchanged": true,
+  "browser": [
+    {
+      "url": "https://aigate.live/llm-gateway?refresh=20261027-0312",
+      "status": 200,
+      "title": "AI 大模型 API 中转站 - AIGATE",
+      "rows": 103,
+      "pagination": {
+        "before": 103,
+        "after": 123
+      },
+      "detail_url": "https://aigate.live/llm-gateway/a6api-com?refresh=20261027-0312",
+      "detail_heading": "A6api"
+    },
+    {
+      "url": "https://aigate.live/shops",
+      "status": 200,
+      "title": "卡网商品 - AIGATE",
+      "rows": 100
+    },
+    {
+      "url": "https://aigate.live/official-price?refresh=20261027-0312",
+      "status": 200,
+      "title": "官方网站 - AI 订阅价格参考 - AIGATE",
+      "rows": 3
+    },
+    {
+      "url": "https://aigate.live/model-leaderboard?refresh=20261027-0312",
+      "status": 200,
+      "title": "模型排行 - AIGATE",
+      "rows": 3
+    },
+    {
+      "url": "https://aigate.live/ranking-reference?tab=transit&refresh=20261027-0312",
+      "status": 200,
+      "title": "排名参考 - AIGATE",
+      "rows": 957
+    },
+    {
+      "url": "https://aigate.live/en/llm-gateway?refresh=20261027-0312",
+      "status": 200,
+      "title": "AI model API gateways - AIGATE",
+      "mobile": true
+    },
+    {
+      "legacyRedirect": "https://aigate.live/llm-gateway?model=gpt",
+      "status": 200
+    }
+  ],
+  "default_public_urls": [
+    {
+      "url": "https://aigate.live/llm-gateway",
+      "status": 200,
+      "fresh": true
+    },
+    {
+      "url": "https://aigate.live/shops",
+      "status": 200,
+      "fresh": true
+    },
+    {
+      "url": "https://aigate.live/llm-gateway/sidrune-ai?refresh=20261027-final",
+      "status": 200,
+      "fresh": true
+    }
+  ],
+  "tests": {
+    "crawlee": 46,
+    "collection": 59,
+    "deployment": 12
+  },
+  "local_packet_limit_restored": 4194304,
+  "cleanup": {
+    "remote_upload_removed": true,
+    "local_dump_removed": true,
+    "retained_db_backup_count": 1,
+    "retained_site_backup_count": 1
+  }
+}

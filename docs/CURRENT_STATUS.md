@@ -1,9 +1,9 @@
 ---
 scope: cardnav-web
-updated_at: 2026-10-11 22:45 Asia/Hong_Kong
+updated_at: 2026-10-27 03:16 Asia/Hong_Kong
 timezone: Asia/Hong_Kong
 tags: [aigate, roadmap, collection, deploy, taskexec]
-summary: The October 11 approved one-shot data refresh, Chinese/English-only build and existing-page SEO/GEO fixes are deployed. All 11 snapshot hashes and five preserved server-only submissions match verification. Standard publication now removes obsolete build pages. Production canonical/origin TLS and full-backup restore parity remain follow-up issues; telemetry stays disabled.
+summary: October 27 allowlisted collection and public-data sync passed; the October 11 server build is unchanged. CardNav grouped-price parsing is repaired. All 11 snapshots match local, nine server-only submissions remain intact, and the user-approved Sidrune overlap is merged. Origin TLS/canonical and full-backup restore parity remain follow-ups; telemetry stays disabled.
 ---
 
 # Current Status
@@ -43,7 +43,15 @@ summary: The October 11 approved one-shot data refresh, Chinese/English-only bui
 - Production serves public data and does not run a collector/scheduler. LikeShop ports 8086/8090/8095 stay isolated. Public browser routes do not collect or write collection data.
 - Source facts, upstream ranks, editorial judgment and sponsorship are distinct. Do not present upstream rank or initial score 50 as a newly verified AIGATE score.
 
-## Latest verified release — 2026-10-11
+## Latest verified data refresh — 2026-10-27
+
+- User-authorized data-only operation completed through local raw → explicit merge/import → the existing 12-table public-runtime export and server MySQL import. Accepted records: 68 subscription products, 12 official API references, 957 Hvoy reference sites and 451 CardNav details, totaling 1,488 across five imported batches. PriceAI transit again yielded zero importable rows. All 46 historical raw_completed batches remain unprocessed.
+- Production now contains 465 gateway entities (464 local approved entries plus one preserved server-only submission), 35 shops (27 local plus eight submissions), 327 products, 4,752 gateway prices, 5,120 coverage rows and 11 snapshots. All snapshot payload hashes match local; the other nine server-only submissions and all 13 excluded tables retain content fingerprints. The same-URL Sidrune submission was merged only after explicit user approval; its new detail path is `/llm-gateway/sidrune-ai`, with no captured prices currently available.
+- ISSUE-014 fixes the upstream table's new group column, which had shifted units and prices. The failing raw batch was retained and superseded by corrected raw parsed from the saved payloads, then imported normally. A 4,194,727-byte payload also required a temporary local packet-limit increase; the limit is restored to 4 MiB. Future captures of that page need the local packet limit addressed before running.
+- Crawlee 46/46, shared collection 59/59, deployment 12/12 with real temporary MySQL tables passed. Actual local/public default gateway and shop pages show 464 gateways and 302 displayed products; gateway detail/pagination, 957 transit-reference rows and 390px English passed. LikeShop ports remain 200, services active, no production collector/timer. Server build hash is unchanged; unrelated sponsor-page edits were preserved. No new Astro build is claimed.
+- Database backup `ailovemoney-20261027-031155.sql.gz` passed gzip verification and is the sole retained SQL backup; the existing October 11 site archive remains because no build changed. Upload/dump temporary files were removed. Direct-origin certificate-name mismatch remains ISSUE-009 despite public Chrome HTTPS success. Historical model-performance/App Store samples are not newly refreshed. [QA and exact batch/hash evidence](../taskexec/cardnav-web/docs/qa/issue014.md)
+
+## Historical verified release — 2026-10-11
 
 - User-authorized single capture: batch `batch-20261011143745-280247`, 1,418 valid raw records, zero final source failures; 439 CardNav details completed with one recovered connection retry. Explicit merge processed 1,417 records; the 46 other historical raw_completed batches remain unprocessed. PriceAI transit again yielded no importable rows; gateway prices came from CardNav details.
 - Production: 448 gateway entities (447 local plus one preserved submission), 31 shops (27 local plus four preserved submissions), 273 products, 4,499 gateway prices, 4,508 coverage rows, 24 official prices and 11 snapshots. Public snapshot UI lists 447 gateways. All 11 payload SHA-256 hashes match local; all five server-only submission fingerprints and all 13 excluded-table counts are unchanged. No raw from the new batch was uploaded.
@@ -84,6 +92,8 @@ The following is historical repository evidence, not product tests rerun in the 
 - This run started without unrelated tracked source edits. Untracked Python caches and Playwright scratch snapshots are excluded from commits/publication. Cache deletion was rejected by automatic approval review; no alternate removal was attempted.
 
 ## Next TODO
+
+10 月 27 日采集与服务器公开数据同步已完成，代码构建保持 10 月 11 日版本。下次采集前处理本机 4 MiB 的 MySQL 包大小上限（本次最大 raw 页面略超该值）；不要把已保留的失败解析批次或 46 个历史待合并批次直接交给 worker。ISSUE-014 列映射修复已验收；Sidrune 已按明确授权合并，未采到的模型/价格继续保持缺失。
 
 仅中英及 ISSUE-012 新构建已于 10 月 11 日发布，旧 `/ru` 404、无脚本商品正文/JSON-LD 一致性已验收。优先在独立批准的配置修复任务处理 ISSUE-009（生产 canonical/构建公开 URL 与新域源站 TLS），并在隔离环境查清 ISSUE-010 的完整备份恢复字节差异。之后维护既有适配器和价格来源覆盖、补齐赞助/英文翻译验收；外部榜单继续只作来源参考。自测仍需用户提供并批准开源仓库、revision、数据使用、执行模型/服务商和费用上限；生产统计启用不进入本次后续范围，会话数不能冒充周唯一用户，北极星 unavailable。路线仍为 M0 最小计量/M1 核心信任→M3 可信比较→M5a 小范围商业交付，须按各自证据验收，不由本次数据发布代替。
 

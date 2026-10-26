@@ -191,10 +191,17 @@ def parse_cardnav_gateway_detail(
     """Map one public detail page to a single gateway raw record with model price metadata."""
     parser = _parse(html)
     models: list[dict[str, object]] = []
+    unit_column = 2
     for row in parser.rows:
         cells = row["cells"]
         assert isinstance(cells, list)
-        if len(cells) < 7 or not str(cells[0]).strip().isdigit():
+        if len(cells) >= 4 and cells[1:4] == ["模型", "分组", "单位"]:
+            unit_column = 3
+            continue
+        if len(cells) >= 3 and cells[1:3] == ["模型", "单位"]:
+            unit_column = 2
+            continue
+        if len(cells) < unit_column + 5 or not str(cells[0]).strip().isdigit():
             continue
         model_id = normalize_gateway_model_id(str(cells[1]))
         if model_id not in allowed_models:
@@ -203,11 +210,11 @@ def parse_cardnav_gateway_detail(
             {
                 "model_id": model_id,
                 "model_family": _family(model_id),
-                "billing_unit": _clean(str(cells[2])),
-                "input_price": _number_or_none(str(cells[3])),
-                "output_price": _number_or_none(str(cells[4])),
-                "cache_input_price": _number_or_none(str(cells[5])),
-                "cache_output_price": _number_or_none(str(cells[6])),
+                "billing_unit": _clean(str(cells[unit_column])),
+                "input_price": _number_or_none(str(cells[unit_column + 1])),
+                "output_price": _number_or_none(str(cells[unit_column + 2])),
+                "cache_input_price": _number_or_none(str(cells[unit_column + 3])),
+                "cache_output_price": _number_or_none(str(cells[unit_column + 4])),
             }
         )
     deduped = {str(model["model_id"]): model for model in models}

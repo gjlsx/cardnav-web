@@ -15,3 +15,4 @@
 | ISSUE-011 | P1 | done | Remove Russian locale/content; Chinese/English build published and verified October 11 | docs/issues/ISSUE-011.md |
 | ISSUE-012 | P1 | done | Refactor SEO/GEO content parity, safe JSON and discovery; published and verified October 11 | docs/issues/ISSUE-012.md |
 | ISSUE-013 | P1 | done | Remove obsolete build pages; archive regression and production release verified | docs/issues/ISSUE-013.md |
+| ISSUE-014 | P1 | done | Correct CardNav grouped price columns; approved local refresh and server public-data sync verified | docs/issues/ISSUE-014.md |

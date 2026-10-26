@@ -120,6 +120,18 @@ class CardNavGatewayParserTests(unittest.TestCase):
             "cache_output_price": None,
         }])
 
+    def test_detail_group_column_does_not_shift_units_or_prices(self) -> None:
+        listing = GatewayListing("linkai", "https://cardnav.xyz/llm-gateway/linkai", "linkai.shop", "LinkAi", "", 0)
+        html = """<table><thead><tr><th>序号</th><th>模型</th><th>分组</th><th>单位</th>
+        <th>输入价格 <span>价格仅供参考</span></th><th>输出价格</th><th>缓存读取价格</th><th>缓存写入价格</th></tr></thead>
+        <tbody><tr><td>1</td><td>GPT 5.6 Luna</td><td>default <span>""" + "公开分组备注 " * 30 + """</span></td>
+        <td>USD / 1M tokens</td><td>2.5</td><td>15</td><td>0.25</td><td>3.125</td></tr></tbody></table>"""
+        row = parse_cardnav_gateway_detail(listing, html, allowed_models={"gpt-5.6-luna"}, observed_at="2026-10-27T00:00:00Z")
+        self.assertEqual(row["metadata_json"]["models"], [{
+            "model_id": "gpt-5.6-luna", "model_family": "GPT", "billing_unit": "USD / 1M tokens",
+            "input_price": 2.5, "output_price": 15.0, "cache_input_price": 0.25, "cache_output_price": 3.125,
+        }])
+
     def test_capture_builder_keeps_catalog_raw_but_only_detail_rows_publishable(self) -> None:
         from scripts.crawlee_collection.sources import get_source
 

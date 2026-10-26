@@ -5,6 +5,7 @@
 - This file adds concise project behavior rules. Task execution, locks, tasklist fields, commit checkpoints, and archival remain governed by `.agent-rules.md`, `tasklist_rules.md`, and `taskexec/cardnav-web/`.
 - Before changing collection behavior, read the relevant current documents: `docs/data-nav-and-collection.md`, `docs/collection-data-lifecycle.md`, `docs/collection-capture-engine.md`, and `scripts/collection/README.md`. Verify any material claim in the actual source and tests.
 - Keep durable architecture decisions in the existing project documents and task-specific evidence in taskexec detail, log, and QA files. Do not create duplicate architecture/status documents unless the user explicitly approves them.
+- For future collection/server refreshes, follow the maintained [standard update workflow](howtorunvpsnew.md#9-标准更新流程): preflight before long collection, explicit new-batch imports, final server submission-conflict checks, verified backup/import and full preservation/browser/cleanup checks. Treat a data refresh as data-only unless code publication is also authorized; temporary recovery scripts are not permanent entry points.
 
 ## General operating guardrails
 

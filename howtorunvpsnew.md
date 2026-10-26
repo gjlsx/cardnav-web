@@ -1,6 +1,6 @@
 # AIGATE VPS 发布与验证
 
-文档核对与最近发布证据：2026-10-05。批准来源本机抓取/合并后的公开数据与当前构建已发布；[本轮 QA](taskexec/cardnav-web/docs/qa/p0_codex_t10050042.p009.md)。生产 canonical/新域源站 TLS 和完整备份恢复字节差异为已记录后续缺口，不能把数据刷新验收当作它们完成。
+标准流程整理：2026-10-27。以后“更新采集数据、更新服务器数据”从[第 9 节](#9-标准更新流程)开始，先确定仅更新数据还是同时发布代码。流程依据 10 月 5 日、11 日、27 日实际验收整理；最近一次为[数据更新 QA](taskexec/cardnav-web/docs/qa/issue014.md)，生产构建仍为 10 月 11 日版本。生产 canonical/新域源站 TLS 和完整备份恢复字节差异仍为独立后续问题。
 
 当前目标：独立站 `aigate.live`，旧 `ai.lovemoney.live` 保留兼容跳转；与 LikeShop 同机但目录/服务/端口隔离。
 本文是本项目日常发布入口，不是 LikeShop 文档副本。
@@ -103,7 +103,9 @@ Apache 反代只转到回环 3101，不要把 Node 绑到公网。
 
 ## 4. 正式发布与恢复本地调试
 
-标准发布脚本（仓库内，可复用；凭据仍只从本机受控文件读取）：
+本节的发布脚本适用于**明确批准同时发布代码和数据**。只更新数据走 §4.0，不要为了同步数据库上传当前工作区构建。采集、精确批次合并和发布前检查先按[第 9 节](#9-标准更新流程)完成。
+
+标准完整发布脚本（仓库内，可复用；凭据仍只从本机受控文件读取）：
 
 ```powershell
 cd D:\work\dock\cardnav-web
@@ -150,6 +152,39 @@ pnpm run dev
 本地浏览器入口仍是 `http://127.0.0.1:3101/`。不要把 `ai.lovemoney.live` 指到本机。
 
 远程 `.env` 保留服务器自己的配置，禁止用本机文件整份覆盖。源码 canonical 默认是 `https://aigate.live`；若服务器设置 `PUBLIC_SITE_URL`，应在获批发布时核对其是否与新主域一致，而不是照抄旧域示例。本轮未读取或修改远程环境变量。
+
+### 4.0 仅更新服务器公开数据
+
+这是 10 月 27 日已经验证的数据同步方式，仍使用相同的公开导出和服务器 MySQL 导入，保留现有 `dist`、`.env` 和服务。**当前仓库没有独立的数据同步 CLI，也没有 `publish_ai_lovemoney.py --data-only` 参数**；下面是已有函数与命令组成的人工运维步骤，不能省略预检或把旧 TEMP 脚本当作固定入口。
+
+1. 完成第 9 节采集、合并、本地验证及最终服务器冲突检查。保存服务器构建树哈希、公开表计数、服务器独有实体指纹、非发布表计数/内容指纹与本机快照哈希。
+2. 从仓库根目录调用标准导出函数，自动从本机 `.env` 读取 `MYSQL_*`，生成唯一临时 SQL。直接运行 PowerShell 导出脚本**不会自行加载 `.env`**，不要误用当前 shell 的默认数据库设置。
+
+   ```powershell
+   $refreshSql = Join-Path $env:TEMP ('aigate-public-' + [guid]::NewGuid().ToString('N') + '.sql')
+   python -B -c "import sys; from pathlib import Path; from scripts.deploy.publish_ai_lovemoney import export_sql; export_sql(Path(sys.argv[1]))" $refreshSql
+   if ($LASTEXITCODE -ne 0) { throw 'Public export failed; stop publication' }
+   ```
+
+3. 在已经认证的服务器会话中，备份**服务器当前库**并验证 gzip；使用唯一时间戳。路径取 §1 的 `BACKUP_DIR`，密码通过现有 `vps_session.Session.run(..., env={"MYSQL_PWD": mysql_password}, hide=mysql_password)` 传给每次需要认证的命令，不写入命令正文或日志。
+
+   ```bash
+   # 在已安全配置数据库认证的远程会话中；替换 <stamp>，不要原样执行占位符。
+   bash -o pipefail -c 'mysqldump --host=127.0.0.1 --port=3306 --user=root --single-transaction --routines --events --default-character-set=utf8mb4 --databases ailovemoney | gzip -9 > /www/wwwroot/ai.lovemoney.live-backups/ailovemoney-<stamp>.sql.gz'
+   gzip -t /www/wwwroot/ai.lovemoney.live-backups/ailovemoney-<stamp>.sql.gz
+   ```
+
+4. 用现有 `vps_session.connect()` 的认证连接和 SFTP 将 `$refreshSql` 上传到本次唯一 `/tmp/ailovemoney-data-refresh-<run-id>/public.sql`。确认 SQL 仅包含公开白名单、事务包裹且无 schema DDL，然后在服务器选定目标库导入：
+
+   ```bash
+   # <run-id> 必须解析为本次已创建、已核对的暂存目录。
+   mysql --host=127.0.0.1 --port=3306 --user=root --default-character-set=utf8mb4 ailovemoney < /tmp/ailovemoney-data-refresh-<run-id>/public.sql
+   ```
+
+5. 按 §9 验收数据、原有提交、非发布表、默认网址和 LikeShop；生产构建树哈希必须未变。公开动态读数从数据库读取，无需例行重启 Node；不要把重启当成清除 CDN 缓存的方法。
+6. 成功后使用现有 `prune_backups(client)` 保留各类最新备份；数据更新不另造站点 archive，保留现有最近的站点备份。失败时先保留回滚材料，不能先清理备份。无论成功或失败，都在 `finally` 中删除**本次**上传 SQL、空暂存目录及本机 `$refreshSql`，关闭连接。不要按通配符删除其他任务文件。
+
+上述步骤不保证导入失败后的自动回滚；SQL 事务回滚、导入是否已经提交、是否需要恢复备份都要实际检查。完整备份恢复字节一致性仍见 ISSUE-010。只有整个验收链通过才记“服务器更新完成”。
 
 ### 4.1 备份与暂存保留策略（发布脚本必须满足）
 
@@ -246,3 +281,96 @@ http://dtch.yg2022.top:8095/admin/
 - 不要在生产安装 Windows 计划任务、cron collector 或 Python GUI。
 - 记录实际发布命令时脱敏：去掉密码、密钥路径中的秘密、dump 全文、cookie。
 - 数据流细节见 `docs/mysql-migration.md`。产品边界见 `docs/data-nav-and-collection.md`。
+
+## 9. 标准更新流程
+
+以后以本节作为日常更新基线。它规定操作顺序与验收，不自动触发采集、同步、改配置或开启循环；具体来源仍以本次授权和 `catch.config` 为准。先处理上一次未完成的同范围操作，不重置历史任务，也不接管其他角色的任务。
+
+### 9.1 确认范围并提前预检
+
+| 本次请求 | 执行方式 | 构建与重启 |
+|---|---|---|
+| 更新采集数据、同步服务器数据 | 本机 raw → 明确批次合并 → §4.0 的公开数据导出/备份/导入 | 保留现有构建；通常无需重启 |
+| 同时更新网页、功能或发布代码 | 相同数据链路，再执行 §4 的完整发布 | 验证批准的代码、构建 dist、备份并重启本站 |
+| 只整理/检查文档 | 核对源码和记录 | 不采集、不改库、不部署 |
+
+- 查看 `git status --short`，记录已有未提交改动、当前任务/锁及本地数据库目标。无关网页改动不随数据更新发布；不要为了得到干净工作区丢弃它们。
+- 读取 `docs/CURRENT_STATUS.md`、采集 README、`catch.config` 和既有 QA。只运行 `check-config`、`list-sources`、`list-raw` 等只读检查；`enabled=false` 并不阻止显式手工采集/合并。
+- 通过本机 `.env` 对应连接记录 `@@global.max_allowed_packet`、`@@session.max_allowed_packet`。10 月 27 日页面 4,194,727 字节已超过 4 MiB 上限；**在耗时采集开始前**处理包大小，而不是全站抓完才发现无法写 raw。
+- 当前可采用本机临时运行值 64 MiB：仅在目标确认为本机且原值不足时，在该认证连接执行 `SET GLOBAL max_allowed_packet = 67108864`。记录原值；让后续采集使用新连接，并验证其 session 值。不要降低已有更高值，不改服务器或永久配置。操作成功或失败后恢复原 global 值并由新连接复核；恢复动作写在运维 `finally` 收尾中。
+- 提前检查 SSH、磁盘、本站/LikeShop 健康状态、公开表结构/InnoDB/主键/唯一键。记录服务器独有提交、相关子记录、非发布表和构建哈希，发现已有冲突尽早处理。**采集后仍要再检查新出现的 URL/slug 冲突**，早期基线不能代替最终预检。
+- 改了采集器时先运行采集测试；改了共享库再运行相应共享测试。正式数据导出前，针对最终数据执行有真实 TEMPORARY-table 回归的发布测试：`CARDNAV_DEPLOY_MYSQL_TEST=1` 加 `python -B -m unittest discover -s scripts/deploy/tests`。`scripts/collection/tests` 包含会连接本机真实库的 HTTP fixture、清理和快照重建，不能当作只读检查；如需运行，放在最终快照冻结前，并核对/清理本次测试残留。
+
+### 9.2 单次分来源采集，逐批记录
+
+默认按来源分批、串行执行同一个 CLI，让短任务先落 raw，CardNav 长任务独立运行；不改变来源白名单、配置、采集器或单并发约束。在本次批准且 `catch.config` 包含这些来源时，通常先做三个 PriceAI 来源和 Hvoy，再做 CardNav。每个命令执行完先检查退出码和最后的 JSON 结果，再决定下一步，不把下面的命令当作无条件连续执行脚本：
+
+```powershell
+python -B -m scripts.crawlee_collection collect --source priceai-card-subscriptions
+python -B -m scripts.crawlee_collection collect --source priceai-official-api
+python -B -m scripts.crawlee_collection collect --source priceai-transit-api
+python -B -m scripts.crawlee_collection collect --source hvoyai-awesome-ai-api
+python -B -m scripts.crawlee_collection collect --source cardnav-gateway-details
+```
+
+需要同一批次采集多个来源时，现有 `collect --all` 仍可使用；它会先完成整个所选集合的抓取再保存 captures，不能据进度日志推定 raw 已落库。分来源批次可以缩小进程异常或整批 raw 写库失败后需要重抓的范围，不等于断点续爬。CLI 会汇总单个来源的抓取异常，并可保存其他成功的 captures；仍要检查 `failures` 和每个来源结果，不能因存在 batch ID 就认定全部来源成功。
+
+每批记录 source、真实 batch ID、raw/payload 数、validation、失败列表及采样时间；核实数据库中是 `raw_completed`，采集阶段 `runtime_writes=0`。JSON 显示 0 条、HTTP 200、没有最终 source failure 都不能替代字段检查。CardNav 要抽查实际单位和四列价格，兼容七列旧表及八列分组表；模型仍只能取本批 PriceAI 标准集合。来源为空或失败时保留旧运行数据，明确本轮没有刷新的部分。
+
+### 9.3 验证 raw 后，只合并本次明确批次
+
+每个已核验的新 batch 独立执行一次：
+
+```powershell
+python -B -m scripts.crawlee_collection merge-once --batch <verified-new-batch-id>
+```
+
+`<verified-new-batch-id>` 是本次实际返回值，执行时必须替换；不要沿用历史 QA 的 ID。一个进程完成后再执行下一个。**日常更新不要省略 `--batch`，也不要用 `merge-once --source` 替代**：当前实现会选最早的待合并批次，可能误处理历史数据。不要运行 worker/loop 清空队列。
+
+检查每批状态最终为 `imported`、事务成功、人工闸门跳过数和异常原因；`runtime_writes` 是处理记录数，不是新建实体数。核对历史待合并批次 ID/状态未改变，不能只比较总数。不同来源的新批次可依次合并；现有 importer 会对受影响 stable key 取各来源最新有效 raw，不需要为分批采集另造合并流程。
+
+本地最终核对：公开表实际计数、快照 key/哈希、数据时间和字段含义；测试/fixture 没有混入。浏览器先查 `pnpm exec astro dev status`，从真实入口验证列表、详情、分页、相关参考页及中英/手机布局。冻结这份验证过的公开结果后再导出；不要在导出和验收中间启动其他采集/入库。
+
+### 9.4 最终服务器检查与备份导入
+
+- 最后一次读取服务器状态，检查本机公开实体与服务器独有提交的 ID、规范 URL、URL 唯一索引前缀和 slug。还要确认将被全量替换的价格、商品、覆盖等子表没有需要独立保留的服务器数据。
+- `REPLACE` 会按任何唯一键删除冲突旧行再插入；“实体表不做 DELETE”不代表人工提交总能保留。同 URL 不同 ID、不同 slug 或独有子记录冲突时，先停在写服务器之前，展示受影响实体、路径及具体合并方案；只有新的覆盖/路径变更需要决定时才询问，不重复确认本次已获授权范围。
+- 10 月 27 日 Sidrune 合并是该次明确授权，不能扩展为以后任意人工提交都可覆盖。后续若新冲突需要合并，应记录新的授权和预期保留/替换集合。
+- 仅更新数据走 §4.0；代码和数据都获批才走 §4。完整发布前运行适用的 `pnpm test`、`pnpm run typecheck`、`pnpm run build` 并验证实际页面，核对本次 dist 与批准代码一致；不复用来源不明的旧构建。
+- 所有覆盖/导入前，远程当前库备份必须通过 `gzip -t`；代码更新还要备份站点。构建更新使用现有脚本的 `tar --recursive-unlink` 清掉已删除的旧构建路径，不替换远程 `.env`，不部署采集器。
+
+### 9.5 验收、清理和交接
+
+| 核对项 | 通过标准 |
+|---|---|
+| 公开表 | 按本次本机快照、保留提交及明确授权的合并计算预期计数，不固定套用历史数字 |
+| 全部快照 | 按实际 key 集合逐个比较 `SHA2(payload,256)`，不只比较数量或解析后的 JSON；10 月 27 日为 11 个，不写死未来数量 |
+| 服务器独有数据 | 除明确授权替换项外，实体完整内容指纹及应保留子记录一致 |
+| 非发布表/raw | 列出全部非白名单表，比较计数及内容指纹；新 batch 的远程 raw 为 0，历史远程 raw 不删；同期正常业务写入须单独解释，不用恢复旧值掩盖差异 |
+| 构建与环境 | 数据更新的 dist 哈希不变；远程 `.env` 保留；本机密码、raw、计量/审计不进入发布 SQL |
+| 浏览器 | 公开新域使用正常证书校验，列表数/刷新时间、详情、分页和实际入口结果正确；旧域路径/查询跳转及中英/390px 可用 |
+| 缓存 | 检查默认 URL；带新查询参数看到新数据仅证明该请求链路，不能据此称所有缓存已刷新。若仍旧，记录缓存头/时间并使用已批准的缓存管理能力处理，不改防护或编造已 purge |
+| 运行隔离 | 本站服务 active、正确 Host 的 HTTP 80 响应、LikeShop 三端口可用；无本站采集进程或 timer；`-k` 只作源站路由证据 |
+| 收尾 | 最新数据库 gzip/站点 archive 各一份；只删本次暂存和本机 dump；临时包大小已恢复；连接关闭；无关改动和其他锁保留 |
+
+数据更新无需例行重跑全部前端构建。只对相关变更做必要测试；失败、修改或新风险出现才扩大/重跑。已有源站证书、canonical、完整备份恢复问题单列，不把数据同步称为这些问题已修复。完整发布脚本的退出 0 和自身探测也不能代替本节数据指纹及浏览器验收。
+
+记录精确批次、来源数、计数/哈希、备份标识、冲突决定、测试和浏览器结果到 `taskexec/cardnav-web/docs/qa/`；敏感正文留本机。重要状态只摘要更新 `docs/CURRENT_STATUS.md`，跨日期先按既有规则备份。提交本次范围的文档/必要修复，保留无关工作区内容；现有任务清单按 taskexec 合同维护，没有要求建任务时不新造任务。只有采集、明确合并、服务器导入、验证及清理都完成，才报告“更新完成”。
+
+### 9.6 异常时从最近已验证阶段继续
+
+| 情况 | 处理 |
+|---|---|
+| MySQL 1153/断连 | 先检查包大小与批次/事务实际状态；未入 raw 的网页结果不能当作已保存。修正本机运行参数后只重做未保存来源，不把 SQL 验证错误当瞬态无限重试 |
+| raw 已完整，解析或合并失败 | 保留原 payload，先补失败回归并修复解析；原始抓取仍在 24 小时新鲜度内时，可用既有 `build_cardnav_captures` / `persist_captures` 重建纠正批次，再走同一明确 merge。保留原观察时间，关联原/替代批次，隔离旧错误批次，不能直接改运行表绕过流程 |
+| 需要重解析 | 当前没有通用 `reparse-batch` CLI。按已保存来源结构做受控恢复并记录所用 API/脚本和实际验证；旧 TEMP 路径不保证存在，也不是正式依赖。原 payload 不完整或已过期才重新采集相应来源 |
+| SSH 读取中断 | 关闭坏会话并做有上限的重新连接；无副作用读取可重做。若发生在导入/COMMIT 期间，先比较远程最终状态，不能盲目重跑整个发布或宣称已回滚 |
+| 导入失败或结果不符 | 停止后续步骤，保留备份，辨别未提交事务与已经提交的数据；需要恢复时使用 §8 的明确备份标识。恢复后重新核对计数/内容/快照字节，不能仅凭有效 JSON 宣称完整还原 |
+
+### 9.7 这几次更新形成的依据
+
+- [10 月 5 日最终验收](taskexec/cardnav-web/docs/qa/p0_codex_t10050042.p009.md)：首发失败后回滚、生成 ID/全量快照导入、服务器独有提交保护和恢复字节差异。
+- [10 月 11 日发布验收](taskexec/cardnav-web/docs/qa/issue013.md)：构建覆盖残留旧页面，改为替换旧 dist；真实导入测试、备份压缩与清理。
+- [10 月 27 日数据更新验收](taskexec/cardnav-web/docs/qa/issue014.md)：采集前处理 4 MiB 包限制、分来源落 raw、分组列变化后复用保存页面、人工提交 URL 冲突确认、只更新数据并验证 dist 不变。
+
+这些是带日期的证据，不是未来批次 ID、来源行数或当前服务状态的固定值。本次流程整理只修改文档，没有重新采集、改库或发布。

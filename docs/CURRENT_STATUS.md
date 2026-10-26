@@ -1,9 +1,9 @@
 ---
 scope: cardnav-web
-updated_at: 2026-10-27 03:16 Asia/Hong_Kong
+updated_at: 2026-10-27 03:24 Asia/Hong_Kong
 timezone: Asia/Hong_Kong
 tags: [aigate, roadmap, collection, deploy, taskexec]
-summary: October 27 allowlisted collection and public-data sync passed; the October 11 server build is unchanged. CardNav grouped-price parsing is repaired. All 11 snapshots match local, nine server-only submissions remain intact, and the user-approved Sidrune overlap is merged. Origin TLS/canonical and full-backup restore parity remain follow-ups; telemetry stays disabled.
+summary: October 27 allowlisted collection and public-data sync passed; the October 11 server build is unchanged. CardNav grouped-price parsing is repaired. All 11 snapshots match local, nine server-only submissions remain intact, and the user-approved Sidrune overlap is merged. Future refreshes follow howtorunvpsnew.md section 9. Origin TLS/canonical and full-backup restore parity remain follow-ups; telemetry stays disabled.
 ---
 
 # Current Status
@@ -92,6 +92,8 @@ The following is historical repository evidence, not product tests rerun in the 
 - This run started without unrelated tracked source edits. Untracked Python caches and Playwright scratch snapshots are excluded from commits/publication. Cache deletion was rejected by automatic approval review; no alternate removal was attempted.
 
 ## Next TODO
+
+后续“更新采集数据、更新服务器数据”统一按[标准更新流程](../howtorunvpsnew.md#9-标准更新流程)执行；README/采集 README 和 AGENTS 已接入同一入口。流程先区分数据更新与代码发布，提前检查包大小，分来源落 raw，只合并明确新批次，并在服务器写入前确认人工提交冲突。本次整理仅改文档，不新增一键同步或重解析 CLI，也未再次运行采集/部署。
 
 10 月 27 日采集与服务器公开数据同步已完成，代码构建保持 10 月 11 日版本。下次采集前处理本机 4 MiB 的 MySQL 包大小上限（本次最大 raw 页面略超该值）；不要把已保留的失败解析批次或 46 个历史待合并批次直接交给 worker。ISSUE-014 列映射修复已验收；Sidrune 已按明确授权合并，未采到的模型/价格继续保持缺失。
 

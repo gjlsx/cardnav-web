@@ -176,6 +176,14 @@ pnpm dev
 
 `pnpm run seed:reference-samples` is for isolated sample environments and writes to the database. Do not run it as a startup step against existing real data.
 
+## Routine data refresh
+
+Use the [standard update workflow](howtorunvpsnew.md#9-标准更新流程) as the baseline for future collection and server data updates. The maintained operational procedure is in that guide; [collector commands](scripts/crawlee_collection/README.md) describe the local CLI.
+
+Check scope, dirty edits, local MySQL packet limits and server preservation requirements before collection. Capture approved sources serially into separate raw batches, validate fields, and import only explicit new batch IDs with `merge-once --batch`. Check server-only URL/slug collisions before exporting. Back up the remote database, import only the standard public-runtime tables, then verify snapshot hashes, preserved submissions, excluded tables, real default browser URLs and LikeShop ports. Remove this run's temporary files and restore temporary database settings.
+
+A data-only refresh preserves the production build and environment. The existing publisher deploys both build and data and has no `--data-only` option; follow the [documented data-only procedure](howtorunvpsnew.md#40-仅更新服务器公开数据). Do not drain historical batches or rely on an old TEMP recovery script. See the [October 27 evidence](taskexec/cardnav-web/docs/qa/issue014.md) for packet-size recovery, grouped price columns and the explicitly approved Sidrune merge.
+
 ## Current implementation boundary
 
 - Existing surfaces include standard SKU aggregation, gateway/model details, official plans, ranking references (model performance, gateway references and comparable prices), guides and tools. Public content supports Chinese and English.
@@ -195,7 +203,7 @@ Public site: [AIGATE](https://aigate.live/). The recorded 2026-09-03 verificatio
 - Release directory: `/www/wwwroot/ai.lovemoney.live`
 - Process: `ai-lovemoney.service` (systemd, enabled)
 - Data export/import: [MySQL migration notes](docs/mysql-migration.md)
-- Rollback copies: `/www/wwwroot/ai.lovemoney.live-backups`. To take the site down, disable `ai-lovemoney` and `a2dissite ai.lovemoney.live.conf`. Do not edit LikeShop vhosts.
+- Rollback copies: `/www/wwwroot/ai.lovemoney.live-backups`. Follow the [deployment and rollback guide](howtorunvpsnew.md), inspect the actual old/new-domain vhosts first, and do not disable a site based only on a legacy filename. Do not edit LikeShop vhosts.
 
 Do not commit passwords, SSH keys, database dumps, or the server `.env`.
 

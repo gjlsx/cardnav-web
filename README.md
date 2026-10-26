@@ -31,6 +31,7 @@
   <a href="#帮助">帮助</a> ·
   <a href="#当前实现边界">当前实现边界</a> ·
   <a href="#本地运行">本地运行</a> ·
+  <a href="#日常数据更新">日常数据更新</a> ·
   <a href="#贡献">贡献</a> ·
   <a href="#license">License</a>
 </p>
@@ -175,6 +176,19 @@ pnpm dev
 
 `pnpm run seed:reference-samples` 仅供独立样例环境，会写数据库；已有真实数据时不要作为启动步骤运行。
 
+## 日常数据更新
+
+以后更新采集数据和服务器数据，以[标准更新流程](howtorunvpsnew.md#9-标准更新流程)为操作基线；[采集器 README](scripts/crawlee_collection/README.md)负责本机命令，[发布指南](howtorunvpsnew.md#40-仅更新服务器公开数据)负责公开数据同步。此流程整理依据 10 月 5 日、11 日、27 日验收，不会自动执行下一次更新。
+
+1. 确认本次范围、来源白名单、未提交改动；**耗时采集前**检查本机 MySQL 包大小和服务器连接/数据基线。
+2. 使用同一 CLI 按批准来源逐项单次采集、串行保存 raw，记录每个 batch；CardNav 长任务单独执行，先核对单位及四列价格。
+3. 只对本次已核验批次执行 `python -B -m scripts.crawlee_collection merge-once --batch <实际批次ID>`。不省略 `--batch`，不清空历史待合并队列。
+4. 验证本地最终公开表、快照和实际页面，再检查服务器独有提交及 URL/slug 冲突；需要覆盖人工提交时明确说明影响并取得该项决定。
+5. 先备份服务器当前库并验证 gzip，再导入标准 `public-runtime` 导出；仅更新数据保留服务器构建和 `.env`。现有发布脚本会同时发布构建与数据，没有 `--data-only` 参数。
+6. 比较全部快照哈希、保留提交和非发布表，检查默认线上页面、详情/分页及 LikeShop 三端口；清理本次临时文件，恢复临时包大小，记录 QA/当前状态。
+
+raw 已保存而解析失败时，优先保留审计页面、修复解析后走同一 raw → merge/import 恢复链，避免无必要重抓；当前没有通用重解析 CLI，不依赖上次 TEMP 脚本。[10 月 27 日验收与修复记录](taskexec/cardnav-web/docs/qa/issue014.md)包含包大小、价格表新增列、人工提交冲突的实际处理。
+
 ## 当前实现边界
 
 - 现有入口包括标准 SKU 商品、中转站与模型详情、官方网站、排名参考（模型表现/中转参考/价格参考）、帮助和工具；公开内容支持中文与英文。
@@ -194,7 +208,7 @@ pnpm dev
 - 发布目录：`/www/wwwroot/ai.lovemoney.live`
 - 进程：`ai-lovemoney.service`（systemd，开机自启）
 - 数据导出/导入流程见 [MySQL 迁移说明](docs/mysql-migration.md)
-- 回滚位置：`/www/wwwroot/ai.lovemoney.live-backups`；停站时禁用 `ai-lovemoney` 并 `a2dissite ai.lovemoney.live.conf`，不要改 LikeShop 虚拟主机
+- 回滚位置：`/www/wwwroot/ai.lovemoney.live-backups`；按[发布与回滚指南](howtorunvpsnew.md)处理，先核对实际新旧域 vhost，不按旧文件名直接停站，不改 LikeShop 虚拟主机
 
 密码、SSH 密钥、数据库 dump 和服务器 `.env` 不写入本仓库。
 

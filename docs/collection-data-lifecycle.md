@@ -3,6 +3,8 @@
 更新核对：2026-09-07（原始规则确认于 2026-08-29）
 适用范围：本机 Python 采集器、`ailovemoney` MySQL、桌面总控台。本文取代旧文档中的 `raw -> staging -> 自动发布` 描述。
 
+2026-10-27 操作补充：以后按[标准更新流程](../howtorunvpsnew.md#9-标准更新流程)进行人工更新。预检包大小、逐来源保存、只合并明确新 batch、检查服务器独有提交冲突、验证备份和结果；这些操作优化不改变下述 raw-first 合同，不开启循环或计划任务。
+
 ## 唯一数据流
 
 ```text
@@ -14,7 +16,7 @@
   -> 运行时表入库即是发布
 ```
 
-采集和 merge/import 是两个独立步骤。采集、循环采集、fixture 测试、dry-run 均只写 raw；它们不得写运行时实体表或 `public_snapshot_entries`。不存在第二份“发布副本”或 SFTP/SQL 文件发布步骤：`merge_import_batch` 对运行时表及完整快照的一次 MySQL 事务就是发布。
+采集和 merge/import 是两个独立步骤。采集、循环采集、fixture 测试、dry-run 均只写 raw；它们不得写运行时实体表或 `public_snapshot_entries`。在本机数据链路内不另建“发布副本”或 staging 发布层：`merge_import_batch` 对本机运行时表及完整快照的一次 MySQL 事务就是本机公开数据更新。获批同步 VPS 时，另外导出合并后的公开表、通过认证通道传输 SQL 并在服务器导入；这是部署步骤，不传 raw，也不改变采集/合并合同。
 
 ## 程序写死、参数走 `catch.config`
 

@@ -21,6 +21,8 @@
 
 ## 当前采集入口与合同
 
+日常操作统一以[标准更新流程](../howtorunvpsnew.md#9-标准更新流程)为基线：先确认数据/代码范围、包大小和服务器保留要求，再单次分来源采集、明确新批次合并、验证公开结果、备份并同步。本文维护边界，具体步骤不在多处复制。10 月 5 日、11 日、27 日证据入口也汇总在该流程中。
+
 正式入口为 [Crawlee CLI](../scripts/crawlee_collection/README.md)，仅通过 Crawlee + Playwright 采集精确已登记来源，并发固定 1。新版 `scripts/crawlee_collection/gui.py` 当前为本机未跟踪文件，不能当作新检出已包含的能力；`scripts/collection/gui.py` 是保留的 legacy 总控台，不作为新采集入口。
 
 唯一数据流：已批准来源 -> 本机 raw payload / `collection_raw_records` -> 显式独立 merge/import -> runtime 表 / public snapshots。采集本身不写运行库；独立入库事务才更新其目标数据库的公开读数据。生产站不运行采集器/定时器，也不通过公开浏览器路由采集或写采集数据。
@@ -37,7 +39,7 @@
 
 当前 CLI 以本机 `.env` 的 `MYSQL_*` 为目标，禁止把本机直连远程数据库当作默认采集链路。获批远程数据库管理是独立运维能力，不等于采集自动获准远程写库。
 
-本机 merge/import 与 VPS 发布是两种操作：前者更新本机运行库/快照，后者按 [发布指南](../howtorunvpsnew.md) 备份远程、上传构建并导入本机运行数据。文档整合不授权二者执行，发布也不能部署采集器。
+本机 merge/import 与 VPS 发布是两种操作：前者更新本机运行库/快照，后者按[发布指南](../howtorunvpsnew.md)备份远程并导入标准公开运行数据。仅更新数据时保留已有构建；只有明确批准发布代码时才上传 dist。当前完整发布脚本始终包含 dist，数据同步没有独立 CLI/`--data-only` 参数，按指南的人工步骤执行。文档整理本身不执行采集/发布，VPS 发布也不能部署采集器。
 
 `pnpm run seed:reference-samples` 仅用于明确批准的隔离样例数据库；会写实体和公开快照，不得作为现有真实数据的启动/发布前置步骤。九月三日发布证据见 [QA](../taskexec/cardnav-web/docs/qa/p0_codex_t09030447.p003.md)，不以八月样例清单代表当前库存。
 

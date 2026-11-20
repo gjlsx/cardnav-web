@@ -1,0 +1,70 @@
+{
+  "date": "2026-11-20",
+  "batches": {
+    "priceai-card-subscriptions": {"batch_id": "batch-20261120131146-679848", "status": "raw_completed", "raw_records": 0, "merged": false},
+    "priceai-official-api": {"batch_id": "batch-20261120133438-444729", "status": "imported", "raw_records": 25, "runtime_writes": 25, "supersedes": "batch-20261120131942-678088"},
+    "priceai-transit-api": {"batch_id": "batch-20261120132046-773327", "status": "raw_completed", "raw_records": 0, "merged": false},
+    "hvoyai-awesome-ai-api": {"batch_id": "batch-20261120132150-063616", "status": "imported", "raw_records": 1040, "runtime_writes": 1040},
+    "cardnav-gateway-details": {"batch_id": "batch-20261120141721-975991", "status": "imported", "raw_records": 474, "runtime_writes": 474, "priced_sites": 258, "priced_models": 6525, "supersedes": "batch-20261120140022-902828"}
+  },
+  "historical_raw_completed_unchanged": 46,
+  "local_counts": {
+    "gateway_sites": 595,
+    "gateway_model_prices": 7649,
+    "gateway_model_coverage": 7834,
+    "shop_sites": 27,
+    "shop_products": 327,
+    "official_prices": 36,
+    "public_snapshot_entries": 11
+  },
+  "production_counts": {
+    "gateway_sites": 602,
+    "gateway_model_prices": 7649,
+    "gateway_model_coverage": 7834,
+    "shop_sites": 41,
+    "shop_products": 327,
+    "official_prices": 36,
+    "model_leaderboards": 12,
+    "public_snapshot_entries": 11,
+    "catalog_products": 8,
+    "reference_data_sources": 5
+  },
+  "snapshot_sha256": {
+    "gateway-models": "15e08132bec0622f9abf9bf6c71a5ede8042425680778293bf6513a619282a60",
+    "gateway-reference-ranking": "9b0913d70c3ee63dd1c5895c1ea3bcaf33d94ec4fd3367e3aacd81769399024e",
+    "gateway-sites": "f2a82ae0d4c72fa3cc74e078e6ed336b841f43162e73bd7ec3213e72145d0291",
+    "homepage-announcement": "9bb4ec64bf29846b0da5d20f6626d030ac8cc49bbb419296ad10202c413eea11",
+    "model-leaderboard-task-slugs": "c3300ebd1d38fe91c3a171364047674a5763a34575bbdd29f087101038b2d813",
+    "model-leaderboards": "10be4959427d2f01de2d412a3e435467f6d9edf2bf6da5d89c53e4f2a9dc950b",
+    "official-price-catalog": "26284a9defdb50f3e3448ec165895295af95de4beb7b21cad84cd17a73596ca1",
+    "official-prices": "100cf6ba87440b9c802124713fe5ca9ec3e5ccb2f39a71de09fd7eb8b70be428",
+    "popular-search-terms": "f232e2d1dcc990e37102a379d5e29bea696a6f2c0637da8a7d0e9d8500d8836c",
+    "shop-products": "c7b4f729580a8e204145639603b67bc0a623e9b3fe63367a93ab1126f647e628",
+    "shop-products-packed": "bbcb42e93b57179f01e1ccb15db0293563c0348e390473ba44fd1bd1f89d3ed9"
+  },
+  "approved_url_replacements": [
+    {"url": "https://aiinide.com", "old_slug": "aiinide", "new_slug": "aiinide-com", "prices": 7},
+    {"url": "https://www.codebyai.net", "old_slug": "codebyai", "new_slug": "www-codebyai-net", "prices": 14},
+    {"url": "https://www.codeilab.com", "old_slug": "codeilab", "new_slug": "www-codeilab-com", "prices": 8}
+  ],
+  "preserved_server_submission_count": {"gateways": 7, "shops": 14},
+  "backup": "/www/wwwroot/ai.lovemoney.live-backups/ailovemoney-20261120-230353.sql.gz",
+  "build_sha256": "33085b54a77082b36a604e75a56566c94e85301052650a6baf7ce27b951c7b1a",
+  "build_unchanged": true,
+  "new_batch_remote_raw_records": 0,
+  "excluded_table_counts": {
+    "catalog_unknown_aliases": 0,
+    "collection_batches": 65,
+    "collection_legacy_recovery_backups": 3,
+    "collection_manual_overrides": 0,
+    "collection_raw_payloads": 1363,
+    "collection_raw_records": 5341,
+    "collection_runs": 1362,
+    "collection_sources": 0,
+    "collection_staging_observations": 14,
+    "console_activity_logs": 713,
+    "measurement_daily_limits": 1,
+    "measurement_events": 1,
+    "shop_search_terms": 31
+  }
+}

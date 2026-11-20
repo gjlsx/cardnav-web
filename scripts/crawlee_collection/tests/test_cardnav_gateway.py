@@ -85,6 +85,13 @@ class CardNavGatewayParserTests(unittest.TestCase):
             parse_priceai_standard_models(PRICEAI_MODELS_HTML),
             {"gpt-5.6-luna", "claude-sonnet-4.6"},
         )
+        self.assertEqual(
+            parse_priceai_standard_models(
+                "<table><tr><td>GPT 6.2 Sol ChatGPT</td><td>¥14.0</td></tr>"
+                "<tr><td>Claude Opus 4.8 Claude</td></tr></table>"
+            ),
+            {"gpt-6.2-sol", "claude-opus-4.8"},
+        )
 
     def test_cardnav_list_discovers_only_same_origin_site_detail_links(self) -> None:
         listings = discover_gateway_listings(CARDNAV_LIST_HTML)

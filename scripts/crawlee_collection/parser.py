@@ -20,6 +20,12 @@ _FAMILY_PLAN_RE = re.compile(
     r"(ChatGPT|Claude|Gemini|Grok)[\s\S]{0,120}?(Free|Go|Plus|Pro 20x|Pro 5x|Pro|Max 20x|Max 5x|Max)\s*\$([0-9]+(?:\.[0-9]+)?)\s*/月",
     re.IGNORECASE,
 )
+_FAMILY_RE = re.compile(r"(ChatGPT|Claude|Gemini|Grok)", re.IGNORECASE)
+_OFFICIAL_PRICE_SPAN_RE = re.compile(
+    r"<span[^>]*>\s*([^<]{1,40}?)\s*</span>\s*<span[^>]*>\s*\$([0-9]+(?:\.[0-9]+)?)\s*/月",
+    re.IGNORECASE,
+)
+_CANONICAL_FAMILY = {"chatgpt": "ChatGPT", "claude": "Claude", "gemini": "Gemini", "grok": "Grok"}
 _SKIP_HOSTS = ("priceai.cc", "stripe.com", "twitter.com", "facebook.com", "google.com", "cloudflare.com")
 _HVOYAI_DETAIL_PATH_RE = re.compile(r"^/sites/([a-z0-9-]+)/?$", re.IGNORECASE)
 
@@ -326,23 +332,43 @@ def _parse_official_listing(payload: dict[str, Any], observed_at: str) -> dict[s
     }
 
 
+def _official_plan_row(name: str, amount: str, observed_at: str) -> dict[str, Any]:
+    return {
+        "plan_slug": _slug(name),
+        "model_or_plan": name,
+        "display_name": name,
+        "country_code": "US",
+        "region": "US",
+        "observed_at": observed_at,
+        "provenance": "priceai-browser",
+        "price": float(amount),
+        "currency": "USD",
+    }
+
+
+def _parse_official_plan_spans(html: str, observed_at: str) -> list[dict[str, Any]]:
+    """Read rendered PriceAI plan rows where the name and `$N/月` are sibling spans."""
+    rows = []
+    text = _decode_embedded(html)
+    for match in _OFFICIAL_PRICE_SPAN_RE.finditer(text):
+        label = _clean_text(match.group(1))
+        if not label or "$" in label or "限额" in label:
+            continue
+        row_start = text.rfind("<tr", 0, match.start())
+        scope = text[row_start:match.start()] if row_start != -1 else text[max(0, match.start() - 2500):match.start()]
+        families = _FAMILY_RE.findall(scope)
+        family = _CANONICAL_FAMILY.get(families[-1].casefold()) if families else ""
+        name = label if not family or label.casefold().startswith(family.casefold()) else f"{family} {label}"
+        rows.append(_official_plan_row(name, match.group(2), observed_at))
+    return rows
+
+
 def _parse_official_plans(html: str, observed_at: str) -> list[dict[str, Any]]:
     rows = []
     for match in _FAMILY_PLAN_RE.finditer(html):
         family, plan, amount = match.group(1), match.group(2), match.group(3)
-        rows.append(
-            {
-                "plan_slug": _slug(f"{family} {plan}"),
-                "model_or_plan": f"{family} {plan}",
-                "display_name": f"{family} {plan}",
-                "country_code": "US",
-                "region": "US",
-                "observed_at": observed_at,
-                "provenance": "priceai-browser",
-                "price": float(amount),
-                "currency": "USD",
-            }
-        )
+        rows.append(_official_plan_row(f"{family} {plan}", amount, observed_at))
+    rows.extend(_parse_official_plan_spans(html, observed_at))
     return rows
 
 

@@ -13,6 +13,10 @@ CARDNAV_ORIGIN = "https://cardnav.xyz"
 _DETAIL_PATH = re.compile(r"^/llm-gateway/([a-z0-9][a-z0-9-]{0,120})$")
 _SPACE = re.compile(r"\s+")
 _NUMBER = re.compile(r"-?\d+(?:\.\d+)?")
+_MODEL_LABEL_RE = re.compile(
+    r"^(?P<label>.+?)\s+(?:ChatGPT|Claude|Gemini|Grok|GLM|DeepSeek|Kimi|千问|图片生成|视频生成)(?:\s*·.*)?$",
+    re.IGNORECASE,
+)
 
 
 def normalize_gateway_model_id(value: str) -> str:
@@ -134,8 +138,8 @@ def parse_priceai_standard_models(html: str) -> set[str]:
         if not cells:
             continue
         cell_text = _clean(str(cells[0]))
-        label_match = re.match(r"(.+?)\s+(?:ChatGPT|Claude|Gemini|Grok|GLM|DeepSeek|Kimi|千问|图片生成|视频生成)\s*·", cell_text)
-        label = _clean(label_match.group(1)) if label_match else _first_line(cell_text)
+        label_match = _MODEL_LABEL_RE.match(cell_text) or _MODEL_LABEL_RE.match(_first_line(cell_text))
+        label = _clean(label_match.group("label")) if label_match else _first_line(cell_text)
         model_id = normalize_gateway_model_id(label)
         if model_id and model_id not in {"标准模型", "模型"}:
             models.add(model_id)

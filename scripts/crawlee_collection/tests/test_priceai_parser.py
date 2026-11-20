@@ -107,6 +107,26 @@ class PriceAiParserTests(unittest.TestCase):
         self.assertEqual(key, "official_plan:chatgpt-plus:US")
         self.assertEqual(state, "valid")
 
+    def test_official_split_spans_keep_family_and_standalone_plan_prices(self) -> None:
+        capture = parse_priceai_page(
+            get_source("priceai-official-api"),
+            """
+            <table>
+              <tr><td><span>ChatGPT 官方订阅</span><span>Plus</span><span>$20/月</span></td></tr>
+              <tr><td><span>Grok</span><span>Super</span><span>$100/月</span><span>Ultra</span><span>$200/月</span></td></tr>
+              <tr><td><span>OpenCode Go</span><span>$10/月</span></td></tr>
+            </table>
+            """,
+            observed_at="2026-11-20T13:19:42Z",
+        )
+
+        priced = {row["plan_slug"]: row for row in capture.rows if row.get("price") is not None}
+        self.assertEqual(priced["chatgpt-plus"]["price"], 20)
+        self.assertEqual(priced["grok-super"]["display_name"], "Grok Super")
+        self.assertEqual(priced["grok-ultra"]["display_name"], "Grok Ultra")
+        self.assertEqual(priced["opencode-go"]["price"], 10)
+        self.assertEqual(priced["opencode-go"]["currency"], "USD")
+
     def test_transit_embedded_site_maps_gateway_without_following_downstream_link(self) -> None:
         capture = parse_priceai_page(
             get_source("priceai-transit-api"),

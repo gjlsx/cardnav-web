@@ -1,9 +1,9 @@
 ---
 scope: cardnav-web
-updated_at: 2026-11-20 23:20 Asia/Hong_Kong
+updated_at: 2026-11-29 23:03 Asia/Hong_Kong
 timezone: Asia/Hong_Kong
 tags: [aigate, roadmap, collection, deploy, taskexec]
-summary: November 20 allowlisted collection and public-data sync passed; the production build hash is unchanged. Official plan spans and PriceAI model ids were repaired from saved pages. All 11 snapshots match local. Seven gateway and 14 shop submissions remain intact. Three same-URL submissions were replaced by their collected rows. Origin TLS/canonical and full-backup restore parity remain follow-ups; telemetry stays disabled.
+summary: November 29 official API and Hvoy refresh published; all 11 snapshots match local, 39 server submissions and 13 excluded tables preserved. Production build and env unchanged. CardNav pagination remains blocked; previous prices and shop data retained. ISSUE-016 records bounded handler/error-reporting changes and the remaining source limitation.
 ---
 
 # Current Status
@@ -43,7 +43,15 @@ summary: November 20 allowlisted collection and public-data sync passed; the pro
 - Production serves public data and does not run a collector/scheduler. LikeShop ports 8086/8090/8095 stay isolated. Public browser routes do not collect or write collection data.
 - Source facts, upstream ranks, editorial judgment and sponsorship are distinct. Do not present upstream rank or initial score 50 as a newly verified AIGATE score.
 
-## Latest verified data refresh — 2026-11-20
+## Latest partial-source refresh and verified data sync — 2026-11-29
+
+- Imported only the explicit new official API batch `batch-20261129144258-464322` (24 valid rows, 12 priced) and Hvoy batch `batch-20261129144320-872560` (1,061 reference rows). All 81 pre-existing batch statuses, including 48 pending raw batches, are unchanged.
+- CardNav exhausted list retries and then normal pagination clicks timed out on recollection. The empty batch `batch-20261129144827-319984` is isolated as failed; the subsequent attempt stopped before persistence. No CardNav rows were imported. The bounded list-handler/error-reporting changes pass regression tests, but [ISSUE-016](../taskexec/cardnav-web/docs/issues/ISSUE-016.md) remains open for the actual upstream interaction problem. Subscription and transit sources again had no importable records. Gateway prices/coverage and shop data retain their prior fingerprints and dates.
+- Production: 615 gateways (595 local plus 20 preserved submissions), 46 shops (27 local plus 19 submissions), 327 products, 7,649 prices, 7,834 coverage rows, 36 official prices and 11 snapshots. All snapshot bytes match local; all 39 server-only submissions and all 13 excluded-table content fingerprints are preserved. No new raw was uploaded. Dist and `.env` hashes are unchanged; no restart.
+- Public browser shows 1,061 Hvoy rows dated November 29 and refreshed official data. Main routes, gateway detail, site pagination 20→40, old-domain path/query redirect and 390px zh/en menus passed. LikeShop ports remain 200 and services active. Crawlee 49 and real-TEMP-table deployment 12 tests passed. No new frontend build is claimed.
+- Backup `ailovemoney-20261129-225710.sql.gz` verified and retained alongside the October 11 site archive. This run's SQL/staging removed, connections closed and packet limit restored to 4 MiB. [QA and limitations](../taskexec/cardnav-web/docs/qa/data-refresh-20261129.md).
+
+## Historical verified data refresh — 2026-11-20
 
 - User-authorized data-only refresh completed through local raw, explicit merge/import, and the existing 12-table public-runtime export. Imported batches: official API `batch-20261120133438-444729` (25 rows), Hvoy `batch-20261120132150-063616` (1,040 rows), and corrected CardNav `batch-20261120141721-975991` (474 details, 258 priced sites). The 46 historical `raw_completed` batches were not merged. Subscription and transit pages were saved but had no importable merchant or gateway rows, so shop data and historical transit prices were not replaced.
 - Production has 602 gateway entities (595 local plus seven preserved submissions), 41 shops (27 local plus 14 submissions), 327 products, 7,649 gateway prices, 7,834 coverage rows, 36 official prices, and 11 snapshots. All snapshot payload hashes match local. The same-URL submissions for aiinide, Code By AI, and CodeI Lab were replaced by the collected rows; their detail slugs are `aiinide-com`, `www-codebyai-net`, and `www-codeilab-com`.
@@ -99,9 +107,9 @@ The following is historical repository evidence, not product tests rerun in the 
 
 ## Next TODO
 
-后续“更新采集数据、更新服务器数据”统一按[标准更新流程](../howtorunvpsnew.md#9-标准更新流程)执行；README/采集 README 和 AGENTS 已接入同一入口。流程先区分数据更新与代码发布，提前检查包大小，分来源落 raw，只合并明确新批次，并在服务器写入前确认人工提交冲突。本次整理仅改文档，不新增一键同步或重解析 CLI，也未再次运行采集/部署。
+后续“更新采集数据、更新服务器数据”统一按[标准更新流程](../howtorunvpsnew.md#9-标准更新流程)执行；README/采集 README 和 AGENTS 已接入同一入口。流程先区分数据更新与代码发布，提前检查包大小，分来源落 raw，只合并明确新批次，并在服务器写入前确认人工提交冲突。此前流程整理仅改文档，未新增一键同步或重解析 CLI；本轮实际更新见上方 11 月 29 日记录。
 
-11 月 20 日采集与服务器公开数据同步已完成，生产构建哈希未变。卡网订阅页不再提供商户网址，这次没有刷新商品；PriceAI 中转页仍没有可导入站点。下次采集前仍要先处理本机 4 MiB 包大小上限。不要把失败解析批次或 46 个历史待合并批次直接交给 worker。三个同 URL 提交已替换为采集详情路径，其余人工提交保留。
+11 月 29 日官方 API 和 Hvoy 有效批次已同步网站，生产构建与环境未变。CardNav 分页正常点击仍超时，完整采集未通过；先排查 ISSUE-016 的来源交互，再单独重采并明确合并新批次。不要导入失败空批次或启动 worker 清历史队列。订阅页和 PriceAI 中转页仍无可导入记录，旧商品及中转价格保留。下次采集仍临时处理本机 4 MiB 包大小，并在 finally 恢复。当前 20 个中转及 19 个商户的服务器独有提交均已保留。
 
 仅中英及 ISSUE-012 新构建已于 10 月 11 日发布，旧 `/ru` 404、无脚本商品正文/JSON-LD 一致性已验收。优先在独立批准的配置修复任务处理 ISSUE-009（生产 canonical/构建公开 URL 与新域源站 TLS），并在隔离环境查清 ISSUE-010 的完整备份恢复字节差异。之后维护既有适配器和价格来源覆盖、补齐赞助/英文翻译验收；外部榜单继续只作来源参考。自测仍需用户提供并批准开源仓库、revision、数据使用、执行模型/服务商和费用上限；生产统计启用不进入本次后续范围，会话数不能冒充周唯一用户，北极星 unavailable。路线仍为 M0 最小计量/M1 核心信任→M3 可信比较→M5a 小范围商业交付，须按各自证据验收，不由本次数据发布代替。
 

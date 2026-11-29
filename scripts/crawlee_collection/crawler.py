@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import tempfile
+from datetime import timedelta
 from collections.abc import Callable
 from typing import Any
 
@@ -131,6 +132,8 @@ class PlaywrightPageFetcher:
             max_requests_per_crawl=1,
             max_crawl_depth=0,
             retry_on_blocked=False,
+            # Expanding the allowlisted list spans many deferred page loads.
+            request_handler_timeout=timedelta(minutes=5),
             concurrency_settings=ConcurrencySettings(min_concurrency=1, max_concurrency=1, desired_concurrency=1),
             configuration=Configuration(storage_dir=tempfile.mkdtemp(prefix="crawlee-cardnav-list-")),
             headless=True,
@@ -149,6 +152,8 @@ class PlaywrightPageFetcher:
             list_html["value"] = await context.page.content()
 
         await list_crawler.run([source.url])
+        if not list_html["value"]:
+            raise RuntimeError("CardNav list capture failed after request retries")
         listings = discover_gateway_listings(list_html["value"])
         if max_items_per_run > 0:
             listings = listings[:max_items_per_run]

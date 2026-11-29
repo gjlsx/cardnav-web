@@ -1,8 +1,12 @@
 from __future__ import annotations
 
 import unittest
+from datetime import timedelta
+from types import SimpleNamespace
+from unittest.mock import patch
 
-from scripts.crawlee_collection.crawler import expand_paginated_table
+from scripts.crawlee_collection.crawler import PlaywrightPageFetcher, expand_paginated_table
+from scripts.crawlee_collection.sources import get_source
 
 
 class _FakeLocator:
@@ -49,6 +53,58 @@ class _FakePage:
 
 
 class ExpandPaginatedTableTests(unittest.TestCase):
+    def test_cardnav_list_failure_is_reported_instead_of_returning_empty_success(self) -> None:
+        class FailedCrawler:
+            def __init__(self, **options):
+                self.router = SimpleNamespace(default_handler=lambda handler: handler)
+
+            async def run(self, urls):
+                # Crawlee returns statistics after exhausting its request retries.
+                return None
+
+        with patch('crawlee.crawlers.PlaywrightCrawler', FailedCrawler):
+            with self.assertRaisesRegex(RuntimeError, 'CardNav list capture failed'):
+                asyncio_run(PlaywrightPageFetcher()._collect_cardnav_pages(
+                    get_source('cardnav-gateway-details'), 1000))
+
+    def test_cardnav_list_can_finish_pagination_that_exceeds_default_handler_budget(self) -> None:
+        class TimedCrawler:
+            def __init__(self, **options):
+                self.budget = options.get('request_handler_timeout', timedelta(seconds=60))
+                self.router = SimpleNamespace(default_handler=self.register)
+
+            def register(self, handler):
+                self.handler = handler
+                return handler
+
+            async def run(self, urls):
+                page = _FakePage(rows=150, page_size=50, total=650,
+                                 button_selector='[data-gateway-load-more="sites"]',
+                                 row_selector='table tbody tr')
+                page.elapsed = timedelta()
+                original_wait = page.wait_for_function
+
+                async def wait(*args, **kwargs):
+                    page.elapsed += timedelta(seconds=10)
+                    if page.elapsed > self.budget:
+                        raise RuntimeError('request handler timed out before all list pages loaded')
+                    await original_wait(*args, **kwargs)
+
+                async def content():
+                    if page.elapsed > self.budget:
+                        raise RuntimeError('request handler timed out before saving the list')
+                    return '<html>complete list</html>'
+
+                page.wait_for_function = wait
+                page.content = content
+                await self.handler(SimpleNamespace(page=page, request=SimpleNamespace(url=urls[0])))
+
+        source = get_source('cardnav-gateway-details')
+        with patch('crawlee.crawlers.PlaywrightCrawler', TimedCrawler):
+            html, details = asyncio_run(PlaywrightPageFetcher()._collect_cardnav_pages(source, 1000))
+        self.assertEqual(html, '<html>complete list</html>')
+        self.assertEqual(details, {})
+
     def test_keeps_clicking_after_deferred_rows_arrive(self) -> None:
         page = _FakePage(
             rows=20,

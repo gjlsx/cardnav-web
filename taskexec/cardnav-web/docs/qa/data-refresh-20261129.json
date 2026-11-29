@@ -1,0 +1,195 @@
+{
+  "date": "2026-11-29",
+  "timezone": "Asia/Hong_Kong",
+  "result": "publication verified; collection partial",
+  "imported_batches": [
+    "batch-20261129144258-464322",
+    "batch-20261129144320-872560"
+  ],
+  "failed_batch": "batch-20261129144827-319984",
+  "accepted_raw_records": 1085,
+  "all_original_81_local_batch_statuses_unchanged": true,
+  "historical_raw_completed_batches_unchanged": 48,
+  "local_packet_restored": 4194304,
+  "publication": {
+    "backup": "/www/wwwroot/ai.lovemoney.live-backups/ailovemoney-20261129-225710.sql.gz",
+    "stamp": "20261129-225710",
+    "counts": {
+      "public_snapshot_entries": 11,
+      "reference_data_sources": 5,
+      "shop_sites": 46,
+      "shop_products": 327,
+      "catalog_products": 8,
+      "catalog_plan_models": 3,
+      "shop_site_model_coverage": 0,
+      "gateway_sites": 615,
+      "gateway_model_prices": 7649,
+      "gateway_model_coverage": 7834,
+      "official_prices": 36,
+      "model_leaderboards": 12
+    },
+    "snapshot_hashes": [
+      {
+        "key": "gateway-models",
+        "hash": "15e08132bec0622f9abf9bf6c71a5ede8042425680778293bf6513a619282a60",
+        "updated_at": "2026-11-20 14:20:08"
+      },
+      {
+        "key": "gateway-reference-ranking",
+        "hash": "ed827abc7d05372ed887aa6f6d5af00a66161dddb2b360b6f63ef490062a4fcf",
+        "updated_at": "2026-11-29 14:54:27"
+      },
+      {
+        "key": "gateway-sites",
+        "hash": "f2a82ae0d4c72fa3cc74e078e6ed336b841f43162e73bd7ec3213e72145d0291",
+        "updated_at": "2026-11-20 14:20:08"
+      },
+      {
+        "key": "homepage-announcement",
+        "hash": "9bb4ec64bf29846b0da5d20f6626d030ac8cc49bbb419296ad10202c413eea11",
+        "updated_at": "2026-08-29 23:14:39"
+      },
+      {
+        "key": "model-leaderboard-task-slugs",
+        "hash": "c3300ebd1d38fe91c3a171364047674a5763a34575bbdd29f087101038b2d813",
+        "updated_at": "2026-08-28 11:41:02"
+      },
+      {
+        "key": "model-leaderboards",
+        "hash": "10be4959427d2f01de2d412a3e435467f6d9edf2bf6da5d89c53e4f2a9dc950b",
+        "updated_at": "2026-08-28 11:41:02"
+      },
+      {
+        "key": "official-price-catalog",
+        "hash": "1bfd8a01f5cee51250da478962c523d264f8432084779154d3e365d249363b87",
+        "updated_at": "2026-11-29 14:54:23"
+      },
+      {
+        "key": "official-prices",
+        "hash": "dcbee4d8c2c33270a5afd7bce567982d55c6b459fd36f32296c4fcf6da77ac05",
+        "updated_at": "2026-11-29 14:54:23"
+      },
+      {
+        "key": "popular-search-terms",
+        "hash": "f232e2d1dcc990e37102a379d5e29bea696a6f2c0637da8a7d0e9d8500d8836c",
+        "updated_at": "2026-08-27 23:01:16"
+      },
+      {
+        "key": "shop-products",
+        "hash": "c7b4f729580a8e204145639603b67bc0a623e9b3fe63367a93ab1126f647e628",
+        "updated_at": "2026-10-26 18:53:11"
+      },
+      {
+        "key": "shop-products-packed",
+        "hash": "bbcb42e93b57179f01e1ccb15db0293563c0348e390473ba44fd1bd1f89d3ed9",
+        "updated_at": "2026-08-28 09:11:24"
+      }
+    ],
+    "preserved": {
+      "gateway_sites": 20,
+      "shop_sites": 19
+    },
+    "excluded": {
+      "catalog_unknown_aliases": {
+        "count": 0,
+        "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "collection_batches": {
+        "count": 65,
+        "hash": "88dc53b1f1bec85446a2d06798f77641a520b845722f8d6a4cdcc89570916119"
+      },
+      "collection_legacy_recovery_backups": {
+        "count": 3,
+        "hash": "867d188603e3b7873c78defbe32db00c35a488358cb150da15bf8fa013553406"
+      },
+      "collection_manual_overrides": {
+        "count": 0,
+        "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "collection_raw_payloads": {
+        "count": 1363,
+        "hash": "59917145d1b6fabb6720d2efd3ff49ab71a382a4967f1bf7c4d13f363e39b4e9"
+      },
+      "collection_raw_records": {
+        "count": 5341,
+        "hash": "76773472c648f224dba2e74561ac0b62054c4c79477a06a900f83ff0a83145e5"
+      },
+      "collection_runs": {
+        "count": 1362,
+        "hash": "815b606d4a1b11f688a8045c288d0a29dee8f52d8dfec7575b8170941759be80"
+      },
+      "collection_sources": {
+        "count": 0,
+        "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "collection_staging_observations": {
+        "count": 14,
+        "hash": "086bbddc520c5d71473f1f72540e26f79c3d910c0f2fcc33b934543638f97d67"
+      },
+      "console_activity_logs": {
+        "count": 713,
+        "hash": "59574575c370a19e05fca268f7e91584e36bbc7a10bf50f78880c82bdd2e414e"
+      },
+      "measurement_daily_limits": {
+        "count": 1,
+        "hash": "d26d5ce3ea4d8b1165d6ff80f6998c670903ac9d065e58b68ba67588b18348df"
+      },
+      "measurement_events": {
+        "count": 1,
+        "hash": "9628a85357079ac21177c25f0cd50e333b609eb99515839a2be996918812a2c2"
+      },
+      "shop_search_terms": {
+        "count": 36,
+        "hash": "ea6e597f58f613c39454ca0dbb55925881e615f7626df29a722b079887c83335"
+      }
+    },
+    "dist_hash": "33085b54a77082b36a604e75a56566c94e85301052650a6baf7ce27b951c7b1a  -",
+    "health": "active\nactive\n200 200 200 200 \nHTTP/1.1 308 Permanent Redirect\r\nDate: Sun, 29 Nov 2026 15:00:32 GMT\r\nServer: Apache/2.4.58 (Ubuntu)\r\nlocation: https://aigate.live/llm-gateway?model=gpt",
+    "new_batch_remote_raw": 0,
+    "local_sql_sha256": "16425c8343409da031f6b2155155553c3f63d31cbb53013fed753d5e540fc869",
+    "verified": true
+  },
+  "browser": {
+    "normal_public_https": true,
+    "public_transit_rows": 1061,
+    "transit_observation_utc": "2026-11-29T14:43:14Z",
+    "gateway_snapshot_count": 595,
+    "site_pagination": [
+      20,
+      40
+    ],
+    "detail": "/llm-gateway/adgql-kukuai-fyi",
+    "detail_price_unit": "USD / 1M tokens",
+    "shop_displayed_products": 302,
+    "official_date": "2026-11-29",
+    "main_routes": [
+      "/",
+      "/shops",
+      "/llm-gateway",
+      "/official-price",
+      "/model-leaderboard",
+      "/guide"
+    ],
+    "mobile_languages": [
+      "zh",
+      "en"
+    ],
+    "mobile_viewport": [
+      390,
+      844
+    ],
+    "legacy_redirect": "https://aigate.live/llm-gateway?model=gpt"
+  },
+  "cleanup": {
+    "sql_local_removed": true,
+    "sql_remote_removed": true,
+    "stage_removed": true,
+    "connections_closed": true,
+    "retained_db_backup_bytes": 17973606,
+    "retained_site_archive": "ai.lovemoney.live-20261011-223927.tar.gz"
+  },
+  "tests": {
+    "crawlee": 49,
+    "deploy_with_real_mysql_temporary_tables": 12
+  }
+}

@@ -1,20 +1,36 @@
-"""PlaywrightCrawler adapter that visits one allowlisted URL and never follows links."""
+"""Serial PlaywrightCrawler adapter for approved entries and one-level CardNav details."""
 from __future__ import annotations
 
 import asyncio
+import logging
+import re
 import tempfile
+from collections.abc import Callable, Mapping
+from dataclasses import replace
 from datetime import timedelta
-from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
-from .gateway import build_cardnav_captures, discover_gateway_listings, is_allowed_cardnav_detail_url
+from .gateway import (
+    CARDNAV_ORIGIN, build_cardnav_captures, discover_gateway_listings, is_allowed_cardnav_detail_url,
+    parse_priceai_standard_models,
+)
 from .sources import MAX_CONCURRENCY, BrowserSource, require_allowed_source
 
 LIST_LOAD_MORE_SELECTOR = '[data-gateway-load-more="sites"]'
-LIST_ROW_SELECTOR = "table tbody tr"
+LIST_ROW_SELECTOR = "tbody tr"
 DETAIL_LOAD_MORE_SELECTOR = '[data-gateway-detail-load-more="prices"]'
 DETAIL_ROW_SELECTOR = "table tbody tr"
 EXPAND_WAIT_MS = 15_000
+
+
+def is_challenge_response(status: int | None, headers: Mapping[str, str] | None, html: str) -> bool:
+    return (
+        status == 403
+        or any(key.lower() == "cf-mitigated" and value.strip().lower() == "challenge"
+               for key, value in (headers or {}).items())
+        or re.search(r"<title\b[^>]*>\s*Just a moment\b|challenges\.cloudflare\.com", html, re.I) is not None
+    )
 
 
 async def expand_paginated_table(
@@ -25,26 +41,27 @@ async def expand_paginated_table(
     max_rows: int,
     max_rounds: int = 200,
     wait_ms: int = EXPAND_WAIT_MS,
+    should_stop: Callable[[], bool] = lambda: False,
 ) -> int:
-    """Click load-more until the full rendered table is present.
-
-    Stops only when the button is gone/hidden, max_rows is reached, or a click
-    produces no new rows after waiting for the deferred fetch.
-    """
-    target = max_rows if max_rows > 0 else 10_000
-    rows = page.locator(row_selector)
+    """Wait for growth in the same table we counted, never in the sibling model table."""
+    first_table = row_selector == LIST_ROW_SELECTOR
+    root = page.locator("table").first if first_table else page
+    rows = root.locator(row_selector)
+    scope = 'document.querySelector("table")' if first_table else 'document'
     count = await rows.count()
     for _ in range(max(1, max_rounds)):
-        if count >= target:
+        if should_stop() or (max_rows > 0 and count >= max_rows):
             return count
         button = page.locator(button_selector)
-        if await button.count() == 0 or not await button.first.is_visible():
+        if await button.count() == 0 or not await button.first.is_visible() or await button.first.is_disabled():
             return count
         before = count
         await button.first.click()
+        if should_stop():
+            return count
         try:
             await page.wait_for_function(
-                "([selector, previous]) => document.querySelectorAll(selector).length > previous",
+                f"([selector, previous]) => {scope}?.querySelectorAll(selector).length > previous",
                 arg=[row_selector, before],
                 timeout=wait_ms,
             )
@@ -80,13 +97,24 @@ class PlaywrightPageFetcher:
         max_items_per_run: int,
     ):
         """Collect the approved model catalog, CardNav list, and one-level detail pages serially."""
+        require_allowed_source("cardnav-gateway-details", list_source.url)
+        require_allowed_source("priceai-transit-models", model_source.url)
         model_html = self.fetch_html(model_source)
+        if is_challenge_response(None, None, model_html) or not parse_priceai_standard_models(model_html):
+            raise RuntimeError("PriceAI standard model catalog is empty or blocked")
         if self._runner is not None:
             list_html = self._runner(list_source)
+            if is_challenge_response(None, None, list_html):
+                raise RuntimeError("CardNav list blocked by upstream challenge")
             listings = discover_gateway_listings(list_html)
             if max_items_per_run > 0:
                 listings = listings[:max_items_per_run]
-            detail_pages = {listing.detail_url: self._runner(type(list_source)(**{**list_source.__dict__, "url": listing.detail_url})) for listing in listings}
+            detail_pages = {}
+            for listing in listings:
+                html = self._runner(replace(list_source, url=listing.detail_url))
+                if is_challenge_response(None, None, html):
+                    raise RuntimeError("CardNav detail blocked by upstream challenge")
+                detail_pages[listing.detail_url] = html
         else:
             list_html, detail_pages = asyncio.run(self._collect_cardnav_pages(list_source, max_items_per_run))
         return build_cardnav_captures(model_source, model_html, list_source, list_html, detail_pages, observed_at=observed_at)
@@ -108,10 +136,12 @@ class PlaywrightPageFetcher:
 
         @crawler.router.default_handler
         async def handler(context: PlaywrightCrawlingContext) -> None:
-            current = str(context.request.url).split("?", 1)[0].rstrip("/")
-            allowed = source.url.rstrip("/")
-            if current != allowed:
-                raise ValueError(f"URL is not allowed for {source.source_id}: {context.request.url}")
+            current = str(context.request.url)
+            if source.page_type == "transit_model_catalog":
+                if current != source.url or context.page.url != source.url:
+                    raise ValueError("Model catalog navigation URL is not allowed")
+            elif current.split("?", 1)[0].rstrip("/") != source.url.rstrip("/"):
+                raise ValueError(f"URL is not allowed for {source.source_id}")
             html["value"] = (
                 await context.page.locator("body").inner_text()
                 if source.page_type == "hvoyai_transit_reference_json"
@@ -127,60 +157,105 @@ class PlaywrightPageFetcher:
         from crawlee.configuration import Configuration
         from crawlee.crawlers import PlaywrightCrawler, PlaywrightCrawlingContext
 
-        list_html = {"value": ""}
-        list_crawler = PlaywrightCrawler(
-            max_requests_per_crawl=1,
-            max_crawl_depth=0,
-            retry_on_blocked=False,
-            # Expanding the allowlisted list spans many deferred page loads.
-            request_handler_timeout=timedelta(minutes=5),
-            concurrency_settings=ConcurrencySettings(min_concurrency=1, max_concurrency=1, desired_concurrency=1),
-            configuration=Configuration(storage_dir=tempfile.mkdtemp(prefix="crawlee-cardnav-list-")),
-            headless=True,
-        )
+        require_allowed_source("cardnav-gateway-details", source.url)
 
-        @list_crawler.router.default_handler
-        async def list_handler(context: PlaywrightCrawlingContext) -> None:
-            if str(context.request.url).split("?", 1)[0].rstrip("/") != source.url.rstrip("/"):
-                raise ValueError(f"URL is not allowed for {source.source_id}: {context.request.url}")
-            await expand_paginated_table(
-                context.page,
-                LIST_LOAD_MORE_SELECTOR,
-                LIST_ROW_SELECTOR,
-                max_rows=max_items_per_run,
+        async def collect(urls: list[str], *, detail: bool) -> dict[str, str]:
+            phase = "detail" if detail else "list"
+            pages: dict[str, str] = {}
+            allowed = set(urls)
+            pagination_html = []
+            failure = ""
+            crawler = PlaywrightCrawler(
+                max_requests_per_crawl=len(urls), max_crawl_depth=0,
+                retry_on_blocked=False, max_request_retries=0, max_session_rotations=0,
+                request_handler_timeout=timedelta(minutes=2 if detail else 5),
+                concurrency_settings=ConcurrencySettings(min_concurrency=1, max_concurrency=1, desired_concurrency=1),
+                configuration=Configuration(storage_dir=str(Path(storage) / phase)),
+                headless=True,
             )
-            list_html["value"] = await context.page.content()
 
-        await list_crawler.run([source.url])
-        if not list_html["value"]:
-            raise RuntimeError("CardNav list capture failed after request retries")
-        listings = discover_gateway_listings(list_html["value"])
-        if max_items_per_run > 0:
-            listings = listings[:max_items_per_run]
-        detail_pages: dict[str, str] = {}
-        if not listings:
-            return list_html["value"], detail_pages
-        detail_crawler = PlaywrightCrawler(
-            max_requests_per_crawl=len(listings),
-            max_crawl_depth=0,
-            retry_on_blocked=False,
-            concurrency_settings=ConcurrencySettings(min_concurrency=1, max_concurrency=1, desired_concurrency=1),
-            configuration=Configuration(storage_dir=tempfile.mkdtemp(prefix="crawlee-cardnav-detail-")),
-            headless=True,
-        )
+            def stop(reason: str) -> None:
+                nonlocal failure
+                if not failure:
+                    failure = f"CardNav {phase} {reason}"
+                    crawler.stop(failure)
 
-        @detail_crawler.router.default_handler
-        async def detail_handler(context: PlaywrightCrawlingContext) -> None:
-            current = str(context.request.url).split("?", 1)[0].rstrip("/")
-            if not is_allowed_cardnav_detail_url(current):
-                raise ValueError(f"CardNav detail URL is not allowed: {context.request.url}")
-            await expand_paginated_table(
-                context.page,
-                DETAIL_LOAD_MORE_SELECTOR,
-                DETAIL_ROW_SELECTOR,
-                max_rows=max_items_per_run,
-            )
-            detail_pages[current] = await context.page.content()
+            @crawler.pre_navigation_hook
+            async def before_navigation(context) -> None:
+                current = str(context.request.url)
+                if failure or current not in allowed or (detail and not is_allowed_cardnav_detail_url(current)):
+                    stop("URL is not allowed")
+                    raise RuntimeError(failure)
 
-        await detail_crawler.run([listing.detail_url for listing in listings])
-        return list_html["value"], detail_pages
+                # Crawlee can reject a 403 before the router sees the page. Only listen
+                # to the navigation and CardNav's own pagination, not third-party assets.
+                pagination_html.clear()
+
+                def observe(response) -> None:
+                    pagination = response.url.startswith(f"{CARDNAV_ORIGIN}/api/llm-gateway/")
+                    if response.url != current and not pagination:
+                        return
+                    if is_challenge_response(None, response.headers, ""):
+                        status = " (HTTP 403)" if response.status == 403 else ""
+                        stop(f"blocked by upstream challenge{status}")
+                    elif response.status == 403:
+                        stop("blocked by upstream HTTP 403")
+                    elif pagination and ".json" in response.url and "text/html" in response.headers.get("content-type", "").lower():
+                        # A 200 interstitial returned instead of JSON never reaches the DOM.
+                        pagination_html.append(response)
+
+                context.page.on("response", observe)
+
+            @crawler.failed_request_handler
+            async def failed_request(context, error: Exception) -> None:
+                if getattr(error, "status_code", None) == 403:
+                    stop("blocked by upstream HTTP 403")
+
+            @crawler.router.default_handler
+            async def handler(context: PlaywrightCrawlingContext) -> None:
+                current = str(context.request.url)
+                page = context.page
+                if page.url != current:
+                    stop("navigation URL is not allowed")
+                    return
+                if failure or is_challenge_response(None, None, await page.content()):
+                    stop("blocked by upstream challenge")
+                    return
+                await expand_paginated_table(
+                    page, DETAIL_LOAD_MORE_SELECTOR if detail else LIST_LOAD_MORE_SELECTOR,
+                    DETAIL_ROW_SELECTOR if detail else LIST_ROW_SELECTOR,
+                    max_rows=0 if detail else max_items_per_run, should_stop=lambda: bool(failure or pagination_html),
+                )
+                for response in pagination_html:
+                    if is_challenge_response(response.status, response.headers, await response.text()):
+                        stop("pagination blocked by upstream challenge")
+                    else:
+                        stop("pagination failed: expected JSON, received HTML")
+                if failure:
+                    return
+                html = await page.content()
+                if page.url != current:
+                    stop("navigation URL is not allowed")
+                elif is_challenge_response(None, None, html):
+                    stop("blocked by upstream challenge")
+                elif html.strip():
+                    pages[current] = html
+
+            await crawler.run(urls)
+            if failure:
+                raise RuntimeError(failure)
+            return pages
+
+        with tempfile.TemporaryDirectory(prefix="crawlee-cardnav-") as storage:
+            list_html = (await collect([source.url], detail=False)).get(source.url, "")
+            listings = discover_gateway_listings(list_html)
+            if not listings:
+                raise RuntimeError("CardNav list capture failed: no gateway listings")
+            if max_items_per_run > 0:
+                listings = listings[:max_items_per_run]
+            details = await collect([listing.detail_url for listing in listings], detail=True)
+        if not details:
+            raise RuntimeError(f"CardNav: no valid details captured (0/{len(listings)})")
+        if len(details) < len(listings):
+            logging.getLogger(__name__).warning("CardNav captured %d/%d details", len(details), len(listings))
+        return list_html, details

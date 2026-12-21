@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import unittest
+from unittest.mock import patch
+
+from scripts.crawlee_collection.sources import get_source
 
 from scripts.collection.collection_lib.publisher import PublicPublisher
 from scripts.collection.collection_lib.contracts import RecordKind
@@ -107,6 +110,30 @@ class CardNavGatewayParserTests(unittest.TestCase):
             )
         ])
 
+    def test_four_columns_keep_real_names_and_only_strip_ui_labels(self) -> None:
+        html = """
+        <section><table><tbody>
+          <tr><td>1</td><td><a href="/llm-gateway/one">One</a>
+            <p>支持访问详情，了解详情请咨询</p><a href="https://one.example">访问 <span>↗</span></a>
+            <a href="/llm-gateway/one">详情</a><span>参与赞赏</span></td><td>GPT 5.6</td><td>卡</td></tr>
+          <tr><td>2</td><td><a href="/llm-gateway/two">详情</a><a href="/llm-gateway/two">Two</a>
+            <span>了解详情</span><a href="https://two.example">访问</a></td><td>Claude</td><td>卡</td></tr>
+        </tbody></table></section>
+        <section><table><tbody><tr><td>1</td><td><a href="/llm-gateway/models/gpt">GPT</a>
+          <a href="https://other.example">访问</a></td><td>2</td><td>3</td></tr></tbody></table></section>
+        """
+        self.assertEqual(discover_gateway_listings(html), [
+            GatewayListing('one', 'https://cardnav.xyz/llm-gateway/one', 'one.example', 'One', '支持访问详情，了解详情请咨询', None),
+            GatewayListing('two', 'https://cardnav.xyz/llm-gateway/two', 'two.example', 'Two', '', None),
+        ])
+
+    def test_detail_discovery_rejects_unsafe_links_before_normalization(self) -> None:
+        for href in ('/other/../llm-gateway/one', '/llm-gateway/one?q=1', '/llm-gateway/one#x',
+                     'https://user@cardnav.xyz/llm-gateway/one', 'https://cardnav.xyz:8443/llm-gateway/one',
+                     'https://other.example/llm-gateway/one'):
+            with self.subTest(href=href):
+                self.assertEqual(discover_gateway_listings(CARDNAV_LIST_HTML.replace('/llm-gateway/linkai', href)), [])
+
     def test_detail_keeps_only_priceai_models_and_keeps_price_columns(self) -> None:
         listing = GatewayListing("linkai", "https://cardnav.xyz/llm-gateway/linkai", "linkai.shop", "LinkAi", "", 0)
         row = parse_cardnav_gateway_detail(
@@ -140,8 +167,6 @@ class CardNavGatewayParserTests(unittest.TestCase):
         }])
 
     def test_capture_builder_keeps_catalog_raw_but_only_detail_rows_publishable(self) -> None:
-        from scripts.crawlee_collection.sources import get_source
-
         captures = build_cardnav_captures(
             get_source("priceai-transit-models"),
             PRICEAI_MODELS_HTML,
@@ -156,6 +181,42 @@ class CardNavGatewayParserTests(unittest.TestCase):
         ])
         self.assertEqual(captures[0].rows, [])
         self.assertEqual(captures[-1].rows[0]["metadata_json"]["models"][0]["model_id"], "gpt-5.6-luna")
+
+    def _build(self, pages, catalog=PRICEAI_MODELS_HTML):
+        return build_cardnav_captures(
+            get_source('priceai-transit-models'), catalog, get_source('cardnav-gateway-details'),
+            ''.join(CARDNAV_LIST_HTML.replace('linkai', slug) for slug in pages),
+            {f'https://cardnav.xyz/llm-gateway/{slug}': html for slug, html in pages.items()},
+            observed_at='2026-12-22T00:00:00Z',
+        )
+
+    def test_empty_catalog_or_no_publishable_details_fails_closed(self) -> None:
+        with self.assertRaisesRegex(RuntimeError, 'model catalog'):
+            self._build({'one': CARDNAV_DETAIL_HTML}, catalog='<table></table>')
+        with self.assertRaisesRegex(RuntimeError, 'no valid'):
+            self._build({'one': '<h1>Empty</h1>'})
+
+    def test_empty_unmatched_and_unpriced_details_are_audit_only(self) -> None:
+        def prices(first):
+            return CARDNAV_DETAIL_HTML.replace('<td>2.5</td><td>15</td><td>0.25</td>',
+                                               f'<td>{first}</td><td>-</td><td>-</td>')
+
+        pages = {'empty': '', 'unknown': CARDNAV_DETAIL_HTML.replace('Luna', 'Unknown'),
+                 'missing': prices('-'), 'negative': prices('-2'), 'overflow': prices('9' * 350),
+                 'malformed': prices('1,2,3'), 'ratio': prices('0.5x'), 'valid': prices('0')}
+        captures = self._build(pages)[2:]
+        self.assertEqual([capture.body for capture in captures], list(pages.values()))
+        self.assertEqual([len(capture.rows) for capture in captures], [0, 0, 0, 0, 0, 0, 1, 1])
+        self.assertEqual(captures[-2].rows[0]['metadata_json']['models'][0]['input_price'], 0.5)
+        self.assertEqual(captures[-1].rows[0]['metadata_json']['models'][0]['input_price'], 0)
+
+    def test_single_parse_failure_keeps_raw_and_other_valid_site(self) -> None:
+        with patch('scripts.crawlee_collection.gateway.parse_cardnav_gateway_detail',
+                   side_effect=[ValueError('bad field'), {'metadata_json': {'models': [{'output_price': 1}]}}]):
+            captures = self._build({'bad': 'malformed', 'good': CARDNAV_DETAIL_HTML})
+        self.assertEqual(captures[2].body, 'malformed')
+        self.assertEqual(captures[2].rows, [])
+        self.assertEqual(len(captures[3].rows), 1)
 
     def test_gateway_publisher_writes_all_approved_coverage_and_prices(self) -> None:
         repository = _RecordingRepository()

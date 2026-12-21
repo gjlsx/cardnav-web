@@ -1,10 +1,11 @@
 """Parse the approved PriceAI model catalog and CardNav gateway detail pages."""
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import dataclass
 from html.parser import HTMLParser
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import urlsplit
 
 from scripts.collection.collection_lib.pipeline import SourceCapture
 
@@ -12,7 +13,9 @@ from scripts.collection.collection_lib.pipeline import SourceCapture
 CARDNAV_ORIGIN = "https://cardnav.xyz"
 _DETAIL_PATH = re.compile(r"^/llm-gateway/([a-z0-9][a-z0-9-]{0,120})$")
 _SPACE = re.compile(r"\s+")
-_NUMBER = re.compile(r"-?\d+(?:\.\d+)?")
+_PRICE = re.compile(r"[$¥￥]?\s*((?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?)\s*[xX×倍]?")
+_LIST_ACTIONS = {"详情", "了解详情", "访问", "访问 ↗", "访问↗", "↗", "打开", "参与赞赏"}
+_PRICE_FIELDS = ("input_price", "output_price", "cache_input_price", "cache_output_price")
 _MODEL_LABEL_RE = re.compile(
     r"^(?P<label>.+?)\s+(?:ChatGPT|Claude|Gemini|Grok|GLM|DeepSeek|Kimi|千问|图片生成|视频生成)(?:\s*·.*)?$",
     re.IGNORECASE,
@@ -25,14 +28,7 @@ def normalize_gateway_model_id(value: str) -> str:
 
 
 def is_allowed_cardnav_detail_url(url: str) -> bool:
-    parsed = urlsplit(url)
-    return (
-        parsed.scheme == "https"
-        and parsed.netloc.casefold() == "cardnav.xyz"
-        and not parsed.query
-        and not parsed.fragment
-        and _DETAIL_PATH.fullmatch(parsed.path) is not None
-    )
+    return url.startswith(CARDNAV_ORIGIN) and _DETAIL_PATH.fullmatch(url[len(CARDNAV_ORIGIN):]) is not None
 
 
 @dataclass(frozen=True)
@@ -42,7 +38,7 @@ class GatewayListing:
     host: str
     name: str
     summary: str
-    score: float
+    score: float | None = None
 
 
 class _MarkupParser(HTMLParser):
@@ -77,6 +73,8 @@ class _MarkupParser(HTMLParser):
         if tag in {"td", "th"} and self._row is not None and self._cell is not None:
             cells = self._row["cells"]
             assert isinstance(cells, list)
+            if len(cells) == 1:
+                self._row["info_parts"] = self._cell
             cells.append(_clean(" ".join(self._cell)))
             self._cell = None
         elif tag == "a":
@@ -120,8 +118,11 @@ def _first_line(value: str) -> str:
 
 
 def _number_or_none(value: str) -> float | None:
-    match = _NUMBER.search(value.replace(",", ""))
-    return float(match.group(0)) if match else None
+    match = _PRICE.fullmatch(value)
+    if not match:
+        return None
+    number = float(match.group(1).replace(",", ""))
+    return number if math.isfinite(number) else None
 
 
 def _family(model_id: str) -> str:
@@ -153,29 +154,38 @@ def discover_gateway_listings(html: str) -> list[GatewayListing]:
         anchors = row["anchors"]
         cells = row["cells"]
         assert isinstance(anchors, list) and isinstance(cells, list)
-        detail = None
-        external = ""
+        if len(cells) not in (4, 5):
+            continue
+        score = None
+        if len(cells) == 5:
+            if not re.fullmatch(r"\d+(?:\.\d+)?", cells[2]):
+                continue
+            score = _number_or_none(cells[2])
+        detail_url = name = external = host = ""
         for anchor in anchors:
-            href = urljoin(CARDNAV_ORIGIN, str(anchor.get("href") or ""))
+            href = str(anchor.get("href") or "")
+            # Validate the literal path before any URL normalization can erase traversal.
+            if href.startswith("/"):
+                href = CARDNAV_ORIGIN + href
             if is_allowed_cardnav_detail_url(href):
-                detail = (href, _clean(" ".join(anchor.get("text") or [])))
-            elif urlsplit(href).scheme == "https" and urlsplit(href).netloc.casefold() != "cardnav.xyz":
-                external = href
-        if detail is None or not external or len(cells) < 3:
+                detail_url = detail_url or href
+                text = _clean(" ".join(anchor["text"]))
+                if href == detail_url and not name and text not in _LIST_ACTIONS:
+                    name = text
+            elif not external and href.startswith("https://"):
+                try:
+                    parsed = urlsplit(href)
+                except ValueError:
+                    continue
+                if parsed.hostname and parsed.hostname != "cardnav.xyz" and parsed.username is None:
+                    external, host = href, parsed.hostname.casefold()
+        if not detail_url or not name or not host:
             continue
-        parsed = urlsplit(external)
-        if not parsed.hostname:
-            continue
-        slug_match = _DETAIL_PATH.fullmatch(urlsplit(detail[0]).path)
-        if slug_match is None:
-            continue
-        name = detail[1]
-        cell_text = str(cells[1]) if len(cells) > 1 else ""
-        summary = _clean(cell_text.replace(name, "", 1).replace(external, "").replace("详情", "").replace("打开", ""))
-        score = _number_or_none(str(cells[2]))
-        if score is None:
-            continue
-        listing = GatewayListing(slug_match.group(1), detail[0], parsed.hostname.casefold(), name, summary, score)
+        parts = row["info_parts"]
+        assert isinstance(parts, list)
+        summary = _clean(" ".join(part for part in parts if part not in _LIST_ACTIONS and part != external))
+        summary = summary.removeprefix(name).strip()
+        listing = GatewayListing(detail_url.rsplit("/", 1)[1], detail_url, host, name, summary, score)
         listings.setdefault(listing.slug, listing)
     return list(listings.values())
 
@@ -263,6 +273,8 @@ def build_cardnav_captures(
 ) -> list[SourceCapture]:  # noqa: ANN001
     """Build raw-only captures; model catalog and list are audit payloads, details are records."""
     allowed_models = parse_priceai_standard_models(model_html)
+    if not allowed_models:
+        raise RuntimeError("PriceAI standard model catalog is empty")
     captures = [
         SourceCapture(source=_source_mapping(model_source), body=model_html, rows=[], content_type="text/html", kind=model_source.record_kind),
         SourceCapture(source=_source_mapping(list_source), body=list_html, rows=[], content_type="text/html", kind=list_source.record_kind),
@@ -271,6 +283,15 @@ def build_cardnav_captures(
         html = detail_pages.get(listing.detail_url)
         if html is None:
             continue
-        row = parse_cardnav_gateway_detail(listing, html, allowed_models=allowed_models, observed_at=observed_at)
-        captures.append(SourceCapture(source=_source_mapping(list_source), body=html, rows=[row], content_type="text/html", kind=list_source.record_kind))
+        # Publisher replaces all prices for a winning host. Never publish an empty replacement.
+        rows = []
+        try:
+            row = parse_cardnav_gateway_detail(listing, html, allowed_models=allowed_models, observed_at=observed_at)
+            if any(model.get(field) is not None for model in row["metadata_json"]["models"] for field in _PRICE_FIELDS):
+                rows.append(row)
+        except (ValueError, TypeError, OverflowError, AssertionError):
+            pass  # A malformed detail is still retained as an audit payload.
+        captures.append(SourceCapture(source=_source_mapping(list_source), body=html, rows=rows, content_type="text/html", kind=list_source.record_kind))
+    if not any(capture.rows for capture in captures):
+        raise RuntimeError("CardNav: no valid gateway details with standard model prices")
     return captures

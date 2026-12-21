@@ -1,0 +1,58 @@
+{
+  "date": "2026-12-22",
+  "timezone": "Asia/Hong_Kong",
+  "result": "publication verified; collection partial",
+  "imported_batches": ["batch-20261221221709-162918"],
+  "unmerged_new_batches": [
+    "batch-20261221221655-526222",
+    "batch-20261221221716-756677",
+    "batch-20261221221920-246248"
+  ],
+  "hvoy_http_status": 404,
+  "cardnav_detail_http_status": 403,
+  "cardnav_discovered_links": 37,
+  "accepted_raw_records": 25,
+  "historical_raw_completed_batches_unchanged": 55,
+  "local_packet_bytes": 67108864,
+  "publication": {
+    "backup": "/www/wwwroot/ai.lovemoney.live-backups/ailovemoney-20261222-062551.sql.gz",
+    "backup_bytes": 17981082,
+    "stamp": "20261222-062551",
+    "sql_bytes": 4119111,
+    "sql_sha256": "a749ff265c1173bfddffba96519a2f3cf5f2b72da00aeeb7747b51934ec48603",
+    "counts": {
+      "public_snapshot_entries": 11,
+      "reference_data_sources": 5,
+      "shop_sites": 52,
+      "shop_products": 327,
+      "catalog_products": 8,
+      "catalog_plan_models": 3,
+      "shop_site_model_coverage": 0,
+      "gateway_sites": 637,
+      "gateway_model_prices": 7649,
+      "gateway_model_coverage": 7834,
+      "official_prices": 37,
+      "model_leaderboards": 12
+    },
+    "snapshot_hashes": {
+      "gateway-models": "15e08132bec0622f9abf9bf6c71a5ede8042425680778293bf6513a619282a60",
+      "gateway-reference-ranking": "ed827abc7d05372ed887aa6f6d5af00a66161dddb2b360b6f63ef490062a4fcf",
+      "gateway-sites": "f2a82ae0d4c72fa3cc74e078e6ed336b841f43162e73bd7ec3213e72145d0291",
+      "homepage-announcement": "9bb4ec64bf29846b0da5d20f6626d030ac8cc49bbb419296ad10202c413eea11",
+      "model-leaderboard-task-slugs": "c3300ebd1d38fe91c3a171364047674a5763a34575bbdd29f087101038b2d813",
+      "model-leaderboards": "10be4959427d2f01de2d412a3e435467f6d9edf2bf6da5d89c53e4f2a9dc950b",
+      "official-price-catalog": "fbe45afab91094df77d854e8c99e1128ab131ad7d34c90badad6a1aa666fb0c1",
+      "official-prices": "33874f51ec88614c5cf6f836929ba07e27720b3cd0f7348f2320e75b4a845d0b",
+      "popular-search-terms": "f232e2d1dcc990e37102a379d5e29bea696a6f2c0637da8a7d0e9d8500d8836c",
+      "shop-products": "c7b4f729580a8e204145639603b67bc0a623e9b3fe63367a93ab1126f647e628",
+      "shop-products-packed": "bbcb42e93b57179f01e1ccb15db0293563c0348e390473ba44fd1bd1f89d3ed9"
+    },
+    "remote_only_gateways": 42,
+    "remote_only_shops": 25,
+    "conflicts": [],
+    "remote_new_raw": 0,
+    "dist_sha256": "8b7e412586ce8568e3c0ca4fdf967345ff3f60d0aeece062ea4c1e163958e62f",
+    "tests": "scripts/deploy/tests 12 passed with CARDNAV_DEPLOY_MYSQL_TEST=1",
+    "verified": true
+  }
+}

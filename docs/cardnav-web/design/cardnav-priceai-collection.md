@@ -1,70 +1,73 @@
-# CardNav 改版兼容与 PriceAI 同域一层详情采集设计规格
+# CardNav 改版兼容与 PriceAI 同域一层详情采集设计规格（定稿）
 
-状态：初稿（待程序猿只读审核）  
+状态：已定稿（已吸纳程序猿只读审稿 B1–B5 / I1–I7 / S1–S4 全部裁定）  
 Scope：`cardnav-web`  
-工作树分支：`feat/cardnav-priceai-collection`（基线 `64359c9`）  
+工作树分支：`feat/cardnav-priceai-collection`（基线 `64359c9`；初稿历史见 `9adedd1421a1ded3b155e3f5bc4ff9d2d46e1292`）  
 日期：2026-12-22（Asia/Hong_Kong）
 
 ## 1. 背景与目标
 
-2026-12-22 数据刷新实测暴露两类问题：
+2026-12-22 实测确认两类上游变化：
 1. **CardNav（`https://cardnav.xyz/llm-gateway`）**：
-   - 列表页 SSR 表格已改版为 4 列（`序号 | 基本信息 | 支持模型 | 支付方式`），移除了旧版「评分」列；现行 `discover_gateway_listings()` 强校验 `cells[2]` 含数字并被第二个「详情」锚点覆盖站点名，导致 50 行仅误留 37 行且名称错乱；`LIST_ROW_SELECTOR` 也把站点表与模型表混在一起计数。
-   - 翻页接口 `/api/llm-gateway/sites.json*` 与所有详情页 `/llm-gateway/<slug>` 均已返回 `HTTP 403` + `cf-mitigated: challenge`（Cloudflare Managed Challenge）。按安全红线与 `AGENTS.md`，**严禁绕过、破解或自动点击人机质询**。
+   - 首屏 SSR 站点表已改版为 4 列（`序号 | 基本信息 | 支持模型 | 支付方式`），移除了旧版「评分」列；现行 `discover_gateway_listings()` 强校验 `cells[2]` 含数字并被第二个「详情」锚点覆盖站点名，导致 50 行仅误留 37 行且名称错乱；分页计数也未限定首张站点表。
+   - 翻页接口 `/api/llm-gateway/sites.json*` 与所有一层详情页 `/llm-gateway/<slug>` 均已返回 `HTTP 403` + `cf-mitigated: challenge`（Cloudflare Managed Challenge）。按系统安全红线与 `AGENTS.md`，**严禁绕过、破解或自动点击人机质询**。
 2. **PriceAI（`priceai.cc`）**：
-   - `priceai-transit-api`（`https://priceai.cc/api-transit`）与 `priceai-card-subscriptions`（`https://priceai.cc/channels`）均为 `HTTP 200` 无质询，但外链域名与逐模型/逐渠道报价均已下沉到同域一层详情页（`/api-transit/<slug>` 与 `/products/<slug>`）的 Next.js RSC 流（`self.__next_f.push`）中，导致只抓列表页时解析为 0 条。
+   - `priceai-transit-api`（`https://priceai.cc/api-transit`）与 `priceai-card-subscriptions`（`https://priceai.cc/channels`）及其同域一层详情页（`/api-transit/<slug>`、`/products/<slug>`）均返回 `HTTP 200` 且无质询，真实站点域名、可用率、逐模型报价与卡网渠道报价均以结构化 Next.js RSC 流（`self.__next_f.push`）存在一层详情页中。
 
-本次按用户批准的**方案 1**执行，目标为：
-- **不改变既有 raw-first 架构、不新增第二套 schema / staging 流水线、不绕过任何 Cloudflare / 访问控制、不跟随外部商家链接、保持浏览器并发 `MAX_CONCURRENCY = 1`**；
-- **阶段 1**：修复 CardNav 新版列表解析与表格定位，显式识别并上报 `HTTP 403 / cf-mitigated: challenge`（不产出空成功或伪造记录）；
-- **阶段 2**：在已批准域名 `priceai.cc` 内扩展同域一层详情白名单，修复 `priceai-transit-api`（中转站 + 模型覆盖/倍率报价）与 `priceai-card-subscriptions`（卡网商品报价）采集与解析，复用现有 `collection_raw_records` → `merge-once --batch` → 运行时表与快照链路；
-- 合并回 `main` 后按 `howtorunvpsnew.md §9` 完成本机实采、显式合并、测试与 `http://127.0.0.1:3101/` 浏览器验收；线上发布前列出版本、变更与动作交用户确认。
+本次按用户批准的**方案 1**分两阶段交付：
+- **阶段 1（`t12220740.p001`）**：修复 CardNav 新版列表解析、首表分页作用域、禁用按钮停止与 Crawlee 403/质询显式检测（含未进入业务 handler 的 403 阻断）。
+- **阶段 2（`t12220740.p002`）**：在既有已批准域 `priceai.cc` 内扩展同域一层详情白名单，实现 `priceai-transit-api` 与 `priceai-card-subscriptions` 的 RSC 解析与串行采集，并同步更新用户面采集文档。
 
-## 2. 边界与约束
+## 2. 架构边界与关键裁定（回应审稿 B1–B5 / I1–I7 / S1–S4）
 
-- 仅修改 `scripts/crawlee_collection/`（及相关测试与用户面文档），不改动前端 Astro 页面、`src/`、数据库表结构或 `scripts/collection/collection_lib/` 既有合并合同。
-- `catch.config` 仍不能添加任意 URL；所有同域一层详情校验必须通过代码内严格白名单函数完成（禁止 query、fragment、路径穿越与跨站跳转）。
-- 不得把未通过标准模型集合（`priceai-transit-models`）的模型写入中转站覆盖/价格；不得把倍率误标为 `USD / 1M tokens`；不得写入 `site.score`（运行时始终保持展示初始值 50）。
-- `priceai-transit-api` 现有约 30 家活跃站；合并时遵循 24 小时新鲜度与按 `record_key` 合并规则，**不删除或清空原有未覆盖的 11 月 20 日 CardNav 中转站运行数据**。
-- 严禁将原始响应正文、数据库凭据、Cookie 或导出 SQL 写入 Git 或 QA 文档。
+1. **不动共享层与前端**：严禁修改 `src/`、数据库 schema 及 `scripts/collection/collection_lib/`（保留既有 raw-first 事务与 `PublicPublisher` / `RuntimeImporter` 合同），严禁新增第二套流水线或绕过防护。浏览器采集并发固定 `MAX_CONCURRENCY = 1`。
+2. **B1（卡网库存真实性裁定）**：因既有 `PublicPublisher._publish_shop()` 将 `shop_products.in_stock` 固定写为 `TRUE`，本轮严守不改共享 Publisher 的范围，**仅在报价明确为在售/低库存（`effectiveStatus` 属于 `{"available", "in_stock", "low_stock"}` 或未给 `effectiveStatus` 时 `status` 属于 `{"available", "in_stock", "low_stock"}`）、未隐藏（`hidden is not True`）且价格为合法非负有限数字时输出可导入记录**；缺货、未知状态、隐藏商品只留在原始 payload，不生成可导入记录。已知限制：该策略不会把历史已入库的在售商品改标为缺货，须在文档与验收中明示。
+3. **B2（中转站历史有效价格保护与覆盖边界裁定）**：
+   - 标准模型集合（`parse_priceai_standard_models(model_html)`）为空时，整个来源直接抛出 `RuntimeError` 失败，不生成空批次或误删数据。
+   - 对 CardNav 与 PriceAI 两个中转详情解析链路：单站详情结构缺失、解析异常、标准模型命中为 0 或可识别有效报价为 0 时，**只保留 raw payload（`rows=[]`），不生成该站可导入记录**，防止空模型/无报价记录经 `PublicPublisher` 清空同站历史价格。
+   - 当发现的候选站点 `> 0` 但最终有效可导入站点数为 0 时，显式抛出 `RuntimeError`，绝不返回空成功。
+   - **数据覆盖精确口径**：未受影响的既有稳定键（例如原 CardNav 474 站中未被 PriceAI 覆盖的站点）在运行库中原样保留；若某中转站与 PriceAI 命中同一稳定键且 PriceAI 产出有效完整报价，则按既有 `PublicPublisher` 合同整站刷新（PriceAI 聚合优先级高于 CardNav）。
+4. **B3（商品站点键与 SKU 身份合同裁定）**：
+   - 站点归一：保留有意义子域（如 `pay.ldxp.cn`、`shop.mfttai.com`、`faka.redeemgpt.com`），仅剥离前导 `www.`（当 `host.startswith("www.") and host.count(".") >= 2`，例如 `www.16688.com.cn` → `16688.com.cn`），确保与既有 `collected-16688.com.cn` 站点键一致且不重复加 `collected-`。
+   - SKU 与展示字段：使用与 `contracts.py` 一致的 Unicode slug（`re.sub(r"[^\w]+", "-", text.strip().casefold(), flags=re.UNICODE).strip("-_")`）处理 `canonical_sku`，保留纯中文标题而不丢失；`model_or_plan` 与 `display_name` 均写入清洗后的非空 `sourceTitle`（与既有 `shop_products.standard_product` 和前端 `catalog.ts` 兼容），`platform_family` 写入 `categorySlug`。
+   - 全局去重（回应 I4）：在构建 captures 前按来源全局去重，同时防止同 `(normalized_site, canonical_sku)` 及同 `(normalized_site, model_or_plan)` 重复写入（取最低有效数值价，获选记录仍挂接其真实来源详情页 payload）。
+5. **B4（PriceAI 中转报价口径、多单位去重与模型家族裁定）**：
+   - 经 2026-12-22 实测 3 家 PriceAI 中转站共 343 条 `prices` 数据验证：
+     - `billingMode == "token"`：实测 317/332 条中 `inputPrice == outputPrice == cacheReadPrice == cacheWritePrice == modelMultiplier`，其余 15/332 条四列为空但提供 `modelMultiplier` / `stationGroupMultiplier`。定稿规则：仅当存在合法非负有限数字 `modelMultiplier` 或 `stationGroupMultiplier`（拒绝 `bool`、负数、`NaN`、`Inf`，保留合法 `0`）且 token 四价列与之语义一致（或四价列全空时由 `modelMultiplier` 填入 `input_price`/`output_price`，`cache_*` 为 `None`），写入 `billing_unit = "倍率"`，**严禁二次乘算**。若 `billingMode == "token"` 但既无 multiplier 线索也无明确单位说明，则跳过不推测。
+     - `billingMode in {"per_request", "fixed"}`：必须具备合法非负有限数字 `fixedPrice`、非空 `fixedPriceCurrency` 与非空 `fixedPriceUnit`；其中 `fixedPriceUnit == "request"` 映射为 `"次"`，生成 `billing_unit = f"{currency} / 次"`（其他明确单位为 `f"{currency} / {unit}"`），写入 `input_price = float(fixedPrice)`，其余三列为 `None`。
+     - 未知 `billingMode`、非法数值或单位不明：一律跳过，不生成推测报价。
+   - **同站多分组去重**：去重键改为 `(model_id, billing_unit)`（绝不跨单位混比！），同单位内按 `(input_price, output_price)` 最小优先（有效数字优于 `None`），**整组完整保留获选分组的四列价格，禁止跨分组拼接字段**。
+   - **`model_family` 映射**：复用共享模型家族映射（覆盖 `gpt`、`claude`、`gemini`、`grok`、`glm`、`deepseek`、`kimi`、`qwen`、`doubao`、`minimax`、`llama`、`mistral` 等，避免一律落为 `Other`）。
+6. **B5（Crawlee 1.9.3 HTTP 403 / 质询检测裁定）**：
+   - 在 `PlaywrightCrawler` 注册 `pre_navigation_hook` 绑定 `page.on("response", ...)`，并配置错误处理回调（`error_handler` / `failed_request_handler`），捕获在业务 handler 尚未执行前即由 Crawlee 抛出 `HttpClientStatusCodeError` 拦截的 HTTP 403 / `cf-mitigated: challenge` 响应，以及列表分页 XHR 403/质询与 200 质询页（标题 `Just a moment...` 或 `challenges.cloudflare.com`）。
+   - 普通 403 与带 `cf-mitigated: challenge` 的 403 均视为上游阻断，**一旦确认质询/403 阻断即停止继续批量抓剩余受阻详情（不重试、不绕过）**；当 `listings > 0` 且有效详情数为 0 时，无论是否成功拿到响应头均抛出明确脱敏 `RuntimeError`。
+7. **其他架构约束（I1–I7、S1–S4）**：
+   - **I1（首表精确作用域）**：CardNav 站点表定位与 `wait_for_function` 行数等待统一使用同一首表作用域（例如 `page.locator("table").first.locator("tbody tr")` 与对应 `document.querySelector("table")?.querySelectorAll("tbody tr").length`，不再用会匹配多父容器多表的 `table:first-of-type`）；同步升级单测 fake locator 以真实校验选择器与 `is_disabled()`（S3）。
+   - **I5（`max_items_per_run` 语义）**：`0` 表示不限；中转站按有效/候选站点数上限截断（绝不截断单站内模型报价）；卡网商品按全局去重后的有效商品记录数截断（发现的商品详情页列表不受低 cap 过早遗漏，若 `max_items_per_run > 0` 且商品记录已足够可在必要时止步或截断最终去重记录）。
+   - **I6（重定向与 URL 严格校验）**：对原始请求 URL 和实际导航落点 `page.url` 同时执行白名单校验，拒绝 query、fragment、路径穿越、userinfo、非标准端口及跨域重定向。
+   - **I7（超时与独立请求预算）**：保留 CardNav 列表 5 分钟预算；CardNav 详情与 PriceAI 详情均为每页独立请求（不把整批串行详情塞进单个 handler），每详情页设明确独立预算（如 2 分钟）。
+   - **S1 / S2 / S4**：不给生产代码加旧 mock 回退分支（同步更新 `test_cli.py` 的 `_Fetcher`）；新版产品详情结构缺失时不盲目回退 `_parse_live_rows`；`GatewayListing.score` 改为 `float | None = None`，无评分列时保持 `None` 不伪造 `0.0`。
 
-## 3. 分阶段设计
+## 3. 分阶段实施方案
 
-### 阶段 1：CardNav 新版列表兼容与上游质询显式检测
+### 阶段 1（`t12220740.p001`）：CardNav 新版列表兼容与上游质询显式检测
 
-涉及文件：
+改动范围：
 - `scripts/crawlee_collection/gateway.py`
 - `scripts/crawlee_collection/crawler.py`
 - `scripts/crawlee_collection/tests/test_cardnav_gateway.py`
 - `scripts/crawlee_collection/tests/test_expand_paginated_table.py`
 
-具体设计：
-1. **`discover_gateway_listings(html)`（`gateway.py`）**：
-   - 保留对旧版 5 列布局（含数字评分列）的向后兼容，同时支持新版 4 列布局（`序号 | 基本信息 | 支持模型 | 支付方式`）。
-   - 解析一行时：
-     - 取首个匹配 `is_allowed_cardnav_detail_url(href)` 的锚点作为 `(detail_url, name)`；若后续同 URL 锚点文本为 `"详情"` 或空，绝不覆盖首次取到的真实站点名（若首锚点文本为 `"详情"` 而同 URL 另有非 `"详情"` 锚点，则优先非 `"详情"` 文本）。
-     - 仍要求同航内存在外部 `https://` 链接（host 非 `cardnav.xyz`）以提取规范 `host`。
-     - 当 `cells[2]` 为纯数字评分（旧版，例如 `263.21`）时读取为 `score`；当 `cells[2]` 为模型列表（新版，无独立评分列）时不再丢弃该行，`score` 记为 `0.0`。
-     - `summary` 清洗时同时剥离新版标签文案（`"访问 ↗"` / `"访问"` / `"详情"` / `"了解详情"` / `"参与赞赏"`）。
-     - 自动跳过模型表行（无外部 `https://` 站链且详情链接为 `/llm-gateway/models/...`）。
-2. **`expand_paginated_table(...)`（`crawler.py`）**：
-   - 保持函数签名与既有单测兼容。
-   - 每次点击前检查 `button.first.is_visible()` 且 **未禁用**（`is_disabled()` 为 True 时直接停止返回当前行数，避免在按钮被置灰后白等 30 秒点击超时；兼容 fake locator 未实现 `is_disabled` 的情况）。
-   - CardNav 列表分页调用处将行选择器收窄为首表 `table:first-of-type tbody tr`（`LIST_ROW_SELECTOR`），避免把第二张 100 行模型表计入站点行计数。
-3. **显式识别 Cloudflare / HTTP 403 质询（`crawler.py` & `gateway.py`）**：
-   - 新增无副作用检测辅助函数 `is_challenge_response(status: int | None, headers: Mapping[str, str] | None, html: str)`：当 `status == 403` 且 `cf-mitigated == "challenge"`，或 HTML 标题含 `Just a moment...` / `challenges.cloudflare.com` 质询特征时返回 True。
-   - 在 `_collect_cardnav_pages()` 中监听并记录列表分页 API 与详情页响应状态；若详情页返回 403/质询，不将其 HTML 放入 `detail_pages`（防止写入脏记录）。
-   - 若列表发现了 `listings` 但因上游 403/质询导致 `detail_pages` 为空（`blocked_count > 0 and not detail_pages`），显式抛出带脱敏原因的 `RuntimeError`（例如 `"CardNav detail requests blocked by upstream challenge (HTTP 403 / cf-mitigated: challenge); collected 0/<N> details"`），由 CLI 汇总至 `failures` 并返回非零退出码，绝不伪装成空成功。
+实现要点：
+1. `GatewayListing.score: float | None = None`；`discover_gateway_listings(html)` 按列结构识别新旧两版（先看表头或单元格数与 `cells[2]` 是否为纯数值评分，防止模型名里的数字被误当评分）；同 URL 多锚点时优先保留非 `"详情"` 文本作为站名；摘要清洗仅剥离已知 UI 标签/外部 URL 而不误删正文正常词汇；跳过模型表行。
+2. `build_cardnav_captures` 强校验 `allowed_models` 非空；单个详情页解析出 0 个命中标准模型或 0 个有效报价时仅保留 raw payload（`rows=[]`），不发出空模型记录清空历史价格。
+3. `expand_paginated_table` 增加禁用按钮判断（`await button.first.is_disabled()`）；CardNav 列表分页采用首表作用域计数并保持与 `wait_for_function` 一致。
+4. `is_challenge_response(status, headers, html)` + `_collect_cardnav_pages` 的 `pre_navigation_hook` / 错误回调检测 403/质询（含主导航 403、分页 API 403、200 质询页、普通 403）；确认详情阻断即中止剩余详情请求并抛出明确 `RuntimeError`；`listings > 0` 且有效详情数为 0 时必定报错。
+5. 补齐阶段 1 回归测试（双父容器双表、双详情锚点顺序互换、含数字模型名、旧版评分、禁用按钮、5 分钟预算、403 未进入 handler、分页受阻、200 质询页、普通 403、详情全败/部分失败、空标准模型目录与空报价保护）。
 
-可测验收标准（阶段 1）：
-- 新版 4 列 CardNav 列表 fixture（无评分列、含双 `/llm-gateway/<slug>` 锚点且第二个为 `"详情"`、含第二张模型表）能完整解析全部站点，`name` 为真实站名而非 `"详情"`。
-- 既有旧版 5 列 fixture 测试保持通过。
-- `expand_paginated_table` 遇到 `disabled` 按钮时立即停止且不抛点击超时。
-- `_collect_cardnav_pages` 在详情全部返回 403/质询时抛出明确 `RuntimeError` 且不写入脏 `detail_pages`。
+### 阶段 2（`t12220740.p002`）：PriceAI 同域一层详情采集（中转站 + 卡网订阅）与文档同步
 
-### 阶段 2：PriceAI 同域一层详情采集（中转站 + 卡网订阅）与文档同步
-
-涉及文件：
+改动范围：
 - `scripts/crawlee_collection/sources.py`
 - `scripts/crawlee_collection/parser.py`
 - `scripts/crawlee_collection/crawler.py`
@@ -76,50 +79,21 @@ Scope：`cardnav-web`
 - `docs/collection-data-lifecycle.md`
 - `docs/data-nav-and-collection.md`
 
-具体设计：
-1. **严格同域一层 URL 白名单（`sources.py`）**：
-   - `is_allowed_priceai_transit_detail_url(url: str) -> bool`：仅允许 `https://priceai.cc/api-transit/<slug>`，`slug` 匹配 `^[a-z0-9][a-z0-9-]{0,120}$` 且 `slug != "models"`，禁止 query/fragment。
-   - `is_allowed_priceai_product_detail_url(url: str) -> bool`：仅允许 `https://priceai.cc/products/<slug>`，`slug` 匹配 `^[a-z0-9][a-z0-9-]{0,120}$`，禁止 query/fragment。
-   - 保持 `list_sources()` 现有 6 项固定不变，不新增外部域名。
-2. **Next.js RSC 流重建与列表链接发现（`parser.py`）**：
-   - `extract_nextjs_rsc_stream(html: str) -> str`：提取全部 `self.__next_f.push([1,"..."])` 片段并经 `json.loads` 还原转义后拼接，解决单对象被 Next.js 分片截断的问题。
-   - `discover_priceai_transit_detail_urls(html: str) -> list[str]`：从 `/api-transit` 列表页提取并去重所有通过 `is_allowed_priceai_transit_detail_url` 校验的链接（保持页面出现顺序）。
-   - `discover_priceai_product_detail_urls(html: str) -> list[str]`：从 `/channels` 列表页提取并去重所有通过 `is_allowed_priceai_product_detail_url` 校验的链接（保持页面出现顺序）。
-3. **PriceAI 中转站详情解析与采集链路（`parser.py`, `crawler.py`, `cli.py`）**：
-   - 解析函数 `parse_priceai_transit_detail(detail_url, html, *, allowed_models: set[str], observed_at: str) -> dict[str, Any] | None`：
-     - 从重建的 RSC 流中定位 `"station":{...}` 与 `"prices":[...]`（使用 `json.JSONDecoder().raw_decode` 精确解码，避免脆弱正则）。
-     - 校验 `station.websiteUrl`（回退 `station.apiBaseUrl`），提取规范 `host = parsed.hostname.casefold()`，跳过 `_SKIP_HOSTS`；输出规范站点根地址 `url = f"https://{host}"`（剥离推广参数与路径）。
-     - 提取 `site_name = station["name"]`、`summary = station.get("summary") or ""`。
-     - 提取可用率与延迟：`availability = station.get("availability") or {}`；若 `sevenDayRate` 为 `(0, 1]` 区间小数则换算为百分比 `round(rate * 100, 2)`，若已在 `(1, 100]` 则直接使用；`avgLatency7dMs`（回退 `latestLatencyMs`）取整写入 `avg_success_latency_ms`。
-     - 遍历 `prices` 数组：
-       - 将 `standardModel` 经 `normalize_gateway_model_id` 标准化，**仅保留命中 `allowed_models`（来自 `priceai-transit-models`）的模型**；
-       - 计费单位与价格映射：
-         - 当 `billingMode == "fixed"` 且 `fixedPrice` 为有效数字：`billing_unit = f"{fixedPriceCurrency or 'CNY'} / {fixedPriceUnit or '次'}"`，`input_price = float(fixedPrice)`，其余价格列为 `None`；
-         - 否则当 `billingMode == "token"` 且 `inputPrice` / `outputPrice` / `cacheReadPrice` / `cacheWritePrice` 至少一项为有效数字：由于 PriceAI 中转详情 `prices` 的 token 报价口径为相对倍率（与 `modelMultiplier` / `stationGroupMultiplier` 对应），`billing_unit = "倍率"`（与现有 `gateway_model_prices` 中已有 556 条 `"倍率"` 口径一致，前端 `store.ts` 按 `(model_id, unit)` 分组比较，绝不与 `USD / 1M tokens` 混比）。
-       - 同站点同 `model_id` 多分组去重：优先保留有效数值价格中最低 `(input_price, output_price)` 的分组记录（数值优于 `None`）。
-     - 返回符合现有 `GATEWAY_SITE` raw 合同的字典（`provenance="priceai-browser"`，`metadata_json` 含 `availability_percent`、`avg_success_latency_ms`、`models`）。
-   - `build_priceai_transit_captures(...)` 与 `PlaywrightPageFetcher.fetch_priceai_transit_captures(model_source, list_source, observed_at, max_items_per_run)`：
-     - 串行抓取 `priceai-transit-models`（建标准模型集合，raw payload `rows=[]`）→ `priceai-transit-api` 列表页（raw payload `rows=[]`）→ 串行抓取白名单内一层详情页（`max_concurrency=1`，`retry_on_blocked=False`，受 `max_items_per_run` 上限约束），每个详情页生成 1 条 `SourceCapture`（`rows=[row]` 若解析有效）。
-   - `cli.py`：对 `source.page_type == "transit_api"` 调用 `fetcher.fetch_priceai_transit_captures(get_source("priceai-transit-models"), source, observed_at, cap)`（若 `fetcher` 为旧 mock 未提供该方法则回退旧 `fetch_html` + `parse_priceai_page`，保持现有 CLI mock 测试兼容）。
-4. **PriceAI 卡网订阅详情解析与采集链路（`parser.py`, `crawler.py`, `cli.py`）**：
-   - 解析函数 `parse_priceai_product_detail(detail_url, html, *, observed_at: str) -> list[dict[str, Any]]`：
-     - 从重建的 RSC 流中定位 `"offers":[...]` 精确解码；若未找到则回退到既有 `_parse_live_rows` 逻辑以兼容旧 fixture。
-     - 过滤 `hidden is True` 的记录；提取 `url`（回退 `shopUrl`）的 `hostname`（跳过 `_SKIP_HOSTS`）、`sourceStoreName`、`sourceTitle`、`price`、`currency`（默认 `CNY`）、`categorySlug`（写入 `platform_family`）。
-     - `stock_status`：当 `effectiveStatus` 或 `status` 为 `out_of_stock` / `sold_out` / `unavailable` / `缺货` 时记 `"out_of_stock"`，其余有效在售/低库存记 `"in_stock"`。
-     - 按 `(normalized_site, canonical_sku)` 去重并取最低数值价（无数值价不覆盖有数值价）。
-   - `build_priceai_subscription_captures(...)` 与 `PlaywrightPageFetcher.fetch_priceai_subscription_captures(list_source, observed_at, max_items_per_run)`：
-     - 串行抓取 `https://priceai.cc/channels`（raw payload `rows=[]`）→ 发现同域 `/products/<slug>` 链接 → 串行抓取详情页（`max_concurrency=1`，`retry_on_blocked=False`），汇总去重并按 `max_items_per_run` 截断。
-   - `cli.py`：对 `source.page_type == "card_subscriptions"` 调用 `fetcher.fetch_priceai_subscription_captures(source, observed_at, cap)`（同样在自定义 mock 仅实现 `fetch_html` 时平滑兼容）。
-5. **文档同步**：
-   - 更新 `scripts/crawlee_collection/README.md`、`docs/collection-data-lifecycle.md`、`docs/data-nav-and-collection.md`，准确记录 PriceAI 同域一层详情白名单、PriceAI 中转 `"倍率"` 价格口径与 CardNav 质询检测边界。
+实现要点：
+1. `sources.py` 新增严格校验：`is_allowed_priceai_transit_detail_url(url)`（仅 `https://priceai.cc/api-transit/<safe-slug>` 且排除 `models`、无 query/fragment/userinfo/非默认端口）与 `is_allowed_priceai_product_detail_url(url)`（仅 `https://priceai.cc/products/<safe-slug>`，同样严格校验）。
+2. `parser.py` 新增：
+   - `extract_nextjs_rsc_stream(html)`：按出现顺序精确解转义并拼接 `[1, "..."]` 片段；
+   - `discover_priceai_transit_detail_urls(html)` 与 `discover_priceai_product_detail_urls(html)`；
+   - `parse_priceai_transit_detail(detail_url, html, *, allowed_models, observed_at)` 与 `build_priceai_transit_captures(...)`（同业务块 `station`+`prices` 精确 `raw_decode`，严格实现 B2/B4/I2/I4/I5）；
+   - `parse_priceai_product_detail(detail_url, html, *, observed_at)` 与 `build_priceai_subscription_captures(...)`（精确解码 `offers`，严格实现 B1/B3/I4/I5/S2）。
+3. `crawler.py` 新增共用小型串行详情抓取助手（`max_concurrency=1`、`retry_on_blocked=False`、校验原始 URL 与最终落点 `page.url`、每页独立预算与质询/403 感知），对外暴露 `fetch_priceai_transit_captures(...)` 与 `fetch_priceai_subscription_captures(...)`。
+4. `cli.py` 将 `transit_api` 路由至 `fetch_priceai_transit_captures(get_source("priceai-transit-models"), source, observed_at, cap)`，将 `card_subscriptions` 路由至 `fetch_priceai_subscription_captures(source, observed_at, cap)`；同步更新 `test_cli.py` 的 `_Fetcher`（不加生产 mock 回退）。
+5. 补齐阶段 2 全套单测及 `normalize_raw_observation` + recording repository 集成合同测试（验证 `PublicPublisher` SQL 参数、站点 ID、SKU、库存、多单位模型价格与快照重建，无需连接真实库）。
+6. 同步更新 `scripts/crawlee_collection/README.md`、`docs/collection-data-lifecycle.md`、`docs/data-nav-and-collection.md`。
 
-可测验收标准（阶段 2）：
-- `python -B -m unittest discover -s scripts/crawlee_collection/tests` 全部通过（覆盖所有旧测试 + 新增 RSC 分片、白名单拒斥、中转站详情解析/倍率单位/最低价去重/标准模型过滤、卡网商品详情解析/隐藏跳过/去重与 cap、CLI 分派测试）。
-- `CARDNAV_DEPLOY_MYSQL_TEST=1 python -B -m unittest discover -s scripts/deploy/tests` 在最终本机数据上全部通过。
+## 4. 验收与发布门禁
 
-## 4. 验证与交付计划
-
-1. 每阶段由 `程序猿 · Astra (smith)` 在本工作树实现与自测 → `架构师 · Neon` 冻结纯产品 40 位 SHA → 干净树下由 `架构师 · Neon`（专业把关）与全新会话 `大法师 · Astra (smith)`（无阻塞即 PASS）并行双路独立验收。
-2. 全部阶段双路 PASS 后归档 tasklist、`--no-ff` 合入 `main`、验证历史 SHA 可达与集成测试。
-3. 在 `main` 按 `howtorunvpsnew.md §9` 执行本机实采（`priceai-official-api`、`priceai-transit-api`、`priceai-card-subscriptions`，并核查 `cardnav-gateway-details` 显式报错行为）、抽查字段与单位、显式 `merge-once --batch`、检查 `http://127.0.0.1:3101/` 真浏览器页面与部署回归测试。
-4. 汇总数据变化、服务器预检结果与发布动作，**等待用户明确确认后**仅执行服务器公开数据同步，并在发布后派程序猿使用真实浏览器直连 `https://aigate.live` 逐项复验。
+- 每阶段冻结纯产品 40 位 SHA 后，由 `架构师 · Neon`（专业严格把关）与全新会话 `大法师 · Astra (smith)`（无阻塞即 PASS）并行双路独立验收。
+- 全部阶段 `done` 后归档任务表、`--no-ff` 合入 `main`、核验 SHA 可达性并运行全套 `scripts/crawlee_collection/tests`。
+- 在 `main` 按 `howtorunvpsnew.md §9` 执行本机实采（`priceai-official-api`、`priceai-transit-api`、`priceai-card-subscriptions` 及验证 `cardnav-gateway-details` 显式报错）、显式 `merge-once --batch`、运行 `CARDNAV_DEPLOY_MYSQL_TEST=1` 发布回归测试及 `http://127.0.0.1:3101/` 本机浏览器复验。
+- 线上公开数据同步及远端 `git push` 必须列明具体数据变化、备份策略与操作动作，**经用户确认后执行**；线上发布后派程序猿使用真实浏览器直连 `https://aigate.live` 逐项复验。

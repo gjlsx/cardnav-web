@@ -408,8 +408,11 @@ def parse_priceai_transit_detail(
     if not is_allowed_priceai_transit_detail_url(detail_url):
         return None
     for block in _flight_objects(html):
-        station, prices = block.get("station"), block.get("prices")
-        if not isinstance(station, dict) or not isinstance(prices, list):
+        station = block.get("station")
+        if not isinstance(station, dict):
+            continue
+        prices = station.get("prices", block.get("prices"))
+        if not isinstance(prices, list):
             continue
         host = _public_host(station.get("websiteUrl"), station.get("apiBaseUrl"))
         name = _text(station.get("name"))

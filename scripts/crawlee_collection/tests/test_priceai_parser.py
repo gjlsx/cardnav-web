@@ -83,6 +83,17 @@ class PriceAiDetailTests(unittest.TestCase):
         html = _rsc({"offers": []}, {"offers": [None, OFFER]})
         self.assertEqual(len(parse_priceai_product_detail(PRODUCT_URL, html, observed_at=OBSERVED)), 1)
 
+    def test_real_station_owns_its_prices_even_when_sibling_prices_are_present(self):
+        station = dict(STATION, id=1, prices=[TOKEN, dict(TOKEN, modelMultiplier=1)])
+        for block in ({"station": station}, {"station": station, "prices": [FIXED]}):
+            with self.subTest(sibling="prices" in block):
+                html = _rsc({"prices": [FIXED]}, block)
+                row = parse_priceai_transit_detail(STATION_URL, html, allowed_models={"gpt-5.6"}, observed_at=OBSERVED)
+                self.assertIsNotNone(row)
+                model, = row["metadata_json"]["models"]
+                self.assertEqual((row["normalized_site"], model["billing_unit"], model["input_price"]),
+                                 ("api.example.com", "倍率", 1))
+
     def test_transit_whole_group_wins_by_input_then_output_per_unit(self):
         prices = [
             dict(TOKEN, standardModel="unknown"),

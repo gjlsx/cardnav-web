@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import unittest
 from dataclasses import replace
@@ -187,6 +188,107 @@ class CliTests(unittest.TestCase):
             fetcher.fetch_html(broken)
 
 
+class OfflineNavigationTests(unittest.TestCase):
+    """Use real Chromium: Playwright route callbacks do not see every redirect hop."""
+
+    def test_redirect_cannot_reach_a_foreign_document_or_continue_the_batch(self):
+        asyncio.run(self._redirect_matrix())
+
+    async def _redirect_matrix(self):
+        from playwright.async_api import Error, async_playwright
+
+        foreign = "https://fixture.invalid/outside"
+        cardnav = get_source("cardnav-gateway-details")
+        listing = "<table>" + "".join(
+            f'<tr><td>1</td><td><a href="/llm-gateway/{key}">{key}</a>'
+            f'<a href="https://{key}.example">访问</a></td><td>GPT</td><td>卡</td></tr>'
+            for key in ("one", "two")
+        ) + "</table>"
+
+        class OfflineCrawler:
+            def __init__(self, **options):
+                self.router = SimpleNamespace(default_handler=lambda handler: setattr(self, "handler", handler))
+                self.stopped = False
+
+            def pre_navigation_hook(self, hook):
+                self.before = hook
+
+            def failed_request_handler(self, hook):
+                self.failed = hook
+
+            def stop(self, reason):
+                self.stopped = True
+
+            async def run(self, urls):
+                for url in urls:
+                    if self.stopped:
+                        break
+                    page = await browser.new_page(offline=True, service_workers="block")
+                    cleanup = []
+                    context = SimpleNamespace(request=SimpleNamespace(url=url), page=page,
+                                              register_deferred_cleanup=cleanup.append)
+                    try:
+                        await page.context.route("**/*", serve)
+                        session = await page.context.new_cdp_session(page)
+                        await session.send("Network.enable")
+                        def record(event):
+                            if event["type"] == "Document":
+                                requests.append(event["request"]["url"])
+
+                        session.on("Network.requestWillBeSent", record)
+                        # A second interceptor simulates the destination even when
+                        # Playwright skips route() on a browser-followed redirect.
+                        async def destination(event):
+                            params = {"requestId": event["requestId"], "responseCode": outcome}
+                            if outcome == 302:
+                                params["responseHeaders"] = [{"name": "Location", "value": first}]
+                            await session.send("Fetch.fulfillRequest", params)
+
+                        session.on("Fetch.requestPaused", destination)
+                        await session.send("Fetch.enable", {"patterns": [{"urlPattern": foreign}]})
+                        await self.before(context)
+                        try:
+                            response = await page.goto(url, timeout=5000)
+                        except Error as exc:
+                            await self.failed(context, exc)
+                            continue
+                        if response and response.status >= 400:
+                            await self.failed(context, HttpClientStatusCodeError("fixture", response.status))
+                        else:
+                            await self.handler(context)
+                    finally:
+                        for callback in cleanup:
+                            await callback()
+                        await page.close()
+
+        async def serve(route):
+            nonlocal redirected
+            if route.request.url == first and not redirected:
+                redirected = True
+                await route.fulfill(status=302, headers={"Location": foreign})
+            else:
+                await route.fulfill(status=200, content_type="text/html", body=listing)
+
+        async with async_playwright() as pw:
+            browser = await pw.chromium.launch(args=["--host-resolver-rules=MAP * ~NOTFOUND"])
+            with patch("crawlee.crawlers.PlaywrightCrawler", OfflineCrawler):
+                fetcher = PlaywrightPageFetcher()
+                for base in (get_source("priceai-transit-api").url, "https://priceai.cc/products", cardnav.url):
+                    first, second = base + "/one", base + "/two"
+                    for outcome in (200, 404, 302):
+                        requests = []
+                        redirected = False
+                        with self.subTest(base=base, destination_status=outcome):
+                            with self.assertRaisesRegex(RuntimeError, "URL is not allowed"):
+                                if base == cardnav.url:
+                                    await fetcher._collect_cardnav_pages(cardnav, 0)
+                                else:
+                                    await fetcher._playwright_pages([first, second])
+                            self.assertTrue(redirected)
+                            self.assertEqual(requests, [cardnav.url, first] if base == cardnav.url else [first])
+            await browser.close()
+
+
 class PriceAiFetcherTests(unittest.TestCase):
     def setUp(self):
         self.catalog = get_source("priceai-transit-models")
@@ -307,6 +409,13 @@ class PriceAiFetcherTests(unittest.TestCase):
                 self.assertNotIn(self.two, self.visits)
                 if key == "request_url":
                     self.assertNotIn(self.one, self.visits)
+
+    def test_3xx_response_stops_even_if_crawlee_never_enters_handler(self):
+        for status in (301, 302, 303, 307, 308):
+            self.visits.clear()
+            with self.subTest(status=status), self.assertRaisesRegex(RuntimeError, "URL is not allowed"):
+                self._browser(status=status, headers={"location": "https://fixture.invalid/outside"})
+            self.assertEqual(self.visits, [self.shops.url, self.one])
 
     def test_browser_stops_on_pre_handler_block_or_html_challenge(self):
         for options in ({"status": 403}, {"headers": {"CF-Mitigated": "challenge"}},

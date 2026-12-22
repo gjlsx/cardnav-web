@@ -47,6 +47,56 @@ def is_challenge_response(status: int | None, headers: Mapping[str, str] | None,
     )
 
 
+async def _guard_navigation(context, current: str, stop: Callable[[str], None], observe: Callable) -> None:
+    """Allow one literal main-document URL, including before Crawlee's router runs."""
+    page = context.page
+    rejected = "Navigation URL is not allowed"
+
+    def response_received(response) -> None:
+        if response.url == current and 300 <= response.status < 400:
+            stop(rejected)
+        else:
+            observe(response)
+
+    page.on("response", response_received)
+    if not hasattr(page, "route"):
+        return
+
+    async def check_request(route) -> None:
+        request = route.request
+        if request.is_navigation_request() and request.frame == page.main_frame and request.url != current:
+            stop(rejected)
+            await route.abort("blockedbyclient")
+        else:
+            await route.fallback()
+
+    await page.route("**/*", check_request)
+
+    # Playwright routes only the first request of an HTTP redirect chain. Pause
+    # Chromium's document response before it can issue a request to Location.
+    session = await page.context.new_cdp_session(page)
+    main_frame = (await session.send("Page.getFrameTree"))["frameTree"]["frame"]["id"]
+
+    async def check_response(event) -> None:
+        request_id = event["requestId"]
+        if event["frameId"] == main_frame and 300 <= event.get("responseStatusCode", 0) < 400:
+            stop(rejected)
+            await session.send("Fetch.failRequest", {"requestId": request_id, "errorReason": "BlockedByClient"})
+        else:
+            await session.send("Fetch.continueRequest", {"requestId": request_id})
+
+    session.on("Fetch.requestPaused", check_response)
+    await session.send("Fetch.enable", {"patterns": [{"resourceType": "Document", "requestStage": "Response"}]})
+
+    async def cleanup() -> None:
+        if not page.is_closed():
+            page.remove_listener("response", response_received)
+            await page.unroute("**/*", check_request)
+            await session.detach()
+
+    context.register_deferred_cleanup(cleanup)
+
+
 async def expand_paginated_table(
     page: Any,
     button_selector: str,
@@ -222,7 +272,7 @@ class PlaywrightPageFetcher:
                     if response.url == current and is_challenge_response(response.status, response.headers, ""):
                         stop("Upstream HTTP 403" if response.status == 403 else "Upstream challenge")
 
-                context.page.on("response", observe)
+                await _guard_navigation(context, current, stop, observe)
 
             @crawler.failed_request_handler
             async def failed_request(context, error: Exception) -> None:
@@ -304,7 +354,7 @@ class PlaywrightPageFetcher:
                         # A 200 interstitial returned instead of JSON never reaches the DOM.
                         pagination_html.append(response)
 
-                context.page.on("response", observe)
+                await _guard_navigation(context, current, stop, observe)
 
             @crawler.failed_request_handler
             async def failed_request(context, error: Exception) -> None:

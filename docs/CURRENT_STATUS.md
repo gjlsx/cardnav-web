@@ -1,9 +1,9 @@
 ---
 scope: cardnav-web
-updated_at: 2026-12-22 06:40 Asia/Hong_Kong
+updated_at: 2026-12-22 17:30 Asia/Hong_Kong
 timezone: Asia/Hong_Kong
 tags: [aigate, roadmap, collection, deploy, taskexec]
-summary: December 22 official API refresh published. Official prices are 37 and the public page shows Beijing time 2026-12-22 06:17. Hvoy data.json returned 404 and CardNav details returned 403, so previous gateway, shop, and Hvoy data stayed. All 11 snapshots match local. 42 gateway and 25 shop submissions and 13 excluded tables were preserved. Production build and env were not changed.
+summary: December 22 CardNav compatibility + PriceAI one-level detail upgrade (tasklist12220740) merged and data-only published. Production has 661 gateways (620 local + 41 preserved; hziai.cc merged with approval), 53 shops (28 local + 25 preserved), 8,907 gateway prices (1,359 refreshed 2026-12-22), 1,129 shop products (810 refreshed 2026-12-22), 37 official prices, and 11 byte-identical snapshots. CardNav remains blocked by Cloudflare 403 (explicit failure, ISSUE-016 open) and Hvoy data.json 404 (Nov 29 retained). Production dist/env unchanged; Step 5 real-browser checks 11/11 PASS.
 ---
 
 # Current Status
@@ -43,7 +43,14 @@ summary: December 22 official API refresh published. Official prices are 37 and 
 - Production serves public data and does not run a collector/scheduler. LikeShop ports 8086/8090/8095 stay isolated. Public browser routes do not collect or write collection data.
 - Source facts, upstream ranks, editorial judgment and sponsorship are distinct. Do not present upstream rank or initial score 50 as a newly verified AIGATE score.
 
-## Latest partial-source refresh and verified data sync — 2026-12-22
+## Latest verified collector upgrade & data sync — 2026-12-22 (PriceAI one-level details)
+
+- Completed under `tasklist12220740` (Standard AI Workflow, `--no-ff` merge `b880777`, Crawlee `96/96 PASS`, Deployment TEMP-table `12/12 PASS`): adapted CardNav 4-column list parsing & explicit Cloudflare 403/challenge detection without bypass, and enabled same-origin one-level detail collection for `priceai-transit-api` (`/api-transit/<slug>`) and `priceai-card-subscriptions` (`/products/<slug>`).
+- Explicitly imported `batch-20261222010102-333186` (`priceai-transit-api`: 30 active gateways, 1,359 standard model quotes) and `batch-20261222010455-007096` (`priceai-card-subscriptions`: 810 valid in-stock CNY offers). All 58 pre-existing `raw_completed` batches stayed untouched. `cardnav-gateway-details` failed explicitly with HTTP 403 upstream challenge (no dirty batch); prior CardNav data and Nov 29 Hvoy snapshot stayed intact.
+- Data-only VPS publication verified (`206.119.177.74`, backup `ailovemoney-20261222-170433.sql.gz` gzip-tested and retained alongside Oct 11 site archive): production has **661 gateways** (620 local + 41 preserved submissions; approved `hziai.cc` merged to `collected-hziai.cc` / `/llm-gateway/hziai-cc`), **53 shops** (28 local + 25 preserved submissions), **8,907 gateway prices**, **9,101 coverage rows**, **1,129 shop products**, **37 official prices**, and **11/11 byte-identical snapshots**. All 13 excluded tables, remote `dist` hash, and `.env` are unchanged; no service restart.
+- Step 5 real Chromium browser checks on `https://aigate.live` passed **11/11** (`/`, `/llm-gateway` showing 620 & 2026-12-22, `/llm-gateway/api-wenyunai-top` 34 quotes, `/llm-gateway/hziai-cc` 42 quotes, `/shops` 1,080 products & 2026-12-22, `/official-price`, `/ranking-reference?tab=transit` 1,061 Nov 29 Hvoy rows & `tab=prices` 1,391 rows, old-domain 308 redirect, `/ru` 404, 390px zh/en menus & 0 overflow, LikeShop 8086/8090/8095 all 200). [Publish QA](../taskexec/cardnav-web/docs/qa/data-refresh-20261222-priceai.md) · [Delivery](../taskexec/cardnav-web/docs/qa/delivery-tasklist12220740.md).
+
+## Historical partial-source refresh and verified data sync — 2026-12-22 (morning official API)
 
 - Data-only refresh through the standard local raw → explicit merge → public-runtime export. No production build, restart, collector, or new source URL. Unrelated sponsor and SEO working-tree edits were not published.
 - Imported only official API batch `batch-20261221221709-162918` (25 valid rows, 13 with numeric prices, 25 processed, zero manual skips). Official prices are now 37. Subscription batch `batch-20261221221655-526222` and transit batch `batch-20261221221716-756677` had no importable rows and were not merged.
@@ -118,7 +125,7 @@ The following is historical repository evidence, not product tests rerun in the 
 
 后续“更新采集数据、更新服务器数据”统一按[标准更新流程](../howtorunvpsnew.md#9-标准更新流程)执行；README/采集 README 和 AGENTS 已接入同一入口。流程先区分数据更新与代码发布，提前检查包大小，分来源落 raw，只合并明确新批次，并在服务器写入前确认人工提交冲突。本轮实际更新见上方 12 月 22 日记录。
 
-12 月 22 日只导入了官方 API 新批次，生产构建与环境未变。Hvoy 登记的 `data.json` 已返回 404，不能改去抓其它地址；11 月 29 日参考数据保留。CardNav 列表只发现 37 条，详情全部 403，完整采集未通过；先处理 ISSUE-016 的来源访问，再单独重采并明确合并新批次。不要导入空批次、12 月 12 日过期 raw，或启动 worker 清历史队列。订阅页和 PriceAI 中转页仍无可导入记录，旧商品及中转价格保留。本机包大小在采集开始时已是 64 MiB，本次没有改动，也不要把它降回 4 MiB。当前 42 个中转及 25 个商户的服务器独有提交均已保留。
+12 月 22 日已完成 `tasklist12220740` 采集升级并发布 PriceAI 中转（30 站 / 1,359 条报价）与卡网在售商品（810 条）及早间官方 API 数据；生产构建与环境未变，原有 41 条中转与 25 条商户独有提交保留（`hziai.cc` 已按授权合并为 `collected-hziai.cc`）。CardNav 翻页与详情仍被 Cloudflare 403 质询阻断，ISSUE-016 保持 open；Hvoy 登记的 `data.json` 仍 404（保留 11 月 29 日 1,061 条参考榜）。卡网仅入库明确在售/低库存商品（不改标历史缺货）。不要启动 worker 清空 58 个历史 `raw_completed` 队列；本机 `max_allowed_packet` 保持 64 MiB。
 
 仅中英及 ISSUE-012 新构建已于 10 月 11 日发布，旧 `/ru` 404、无脚本商品正文/JSON-LD 一致性已验收。优先在独立批准的配置修复任务处理 ISSUE-009（生产 canonical/构建公开 URL 与新域源站 TLS），并在隔离环境查清 ISSUE-010 的完整备份恢复字节差异。之后维护既有适配器和价格来源覆盖、补齐赞助/英文翻译验收；外部榜单继续只作来源参考。自测仍需用户提供并批准开源仓库、revision、数据使用、执行模型/服务商和费用上限；生产统计启用不进入本次后续范围，会话数不能冒充周唯一用户，北极星 unavailable。路线仍为 M0 最小计量/M1 核心信任→M3 可信比较→M5a 小范围商业交付，须按各自证据验收，不由本次数据发布代替。
 

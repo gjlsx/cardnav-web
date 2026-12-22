@@ -5,7 +5,7 @@
 - Active design specification: [docs/cardnav-web/design/cardnav-priceai-collection.md](../../../../docs/cardnav-web/design/cardnav-priceai-collection.md)
 - Delivery date: `2026-12-22 09:08 Asia/Hong_Kong`
 - Local delivery status: **COMPLETED & VERIFIED**
-- Remote push / production publish status: **PENDING USER CONFIRMATION**（等待用户确认版本、目标、动作及 `hziai.cc` 唯一 URL 冲突合并方案）
+- Remote push / production publish status: **COMPLETED & VERIFIED (Step 5 real-browser 11/11 PASS + `git push origin main`)** — 详见 [data-refresh-20261222-priceai.md](data-refresh-20261222-priceai.md)
 
 ## 1. Git Merge & SHA Reachability
 
@@ -60,12 +60,13 @@
 - Temporary local branch `feat/cardnav-priceai-collection` deleted (`git branch -d`).
 - Pre-existing unrelated working-tree edits on `main`（sponsor pages & SEO edits in `src/`）preserved untouched and excluded from commits/publication.
 
-## 4. Remote Preflight (Read-Only) & Pending Confirmation
+## 4. Production Publish & Step 5 Post-Publish Verification (Completed)
 
-- Target VPS `206.119.177.74`: `apache2` / `ai-lovemoney` active，磁盘 `/www` `/tmp` 剩余 `36G`（使用率 26%），LikeShop `8086/8090/8095` 均 `200`，远端 `dist` 树哈希 `3a2ca363af5577815fb48e3a9c5d14cc31a92598bfd04e923036b46893822128`。
-- Remote-only submissions check:
-  - 25 个服务器独有商户提交：**0 冲突**。
-  - 42 个服务器独有中转站提交：**发现 1 项新建唯一 URL 冲突**：远端人工提交 `1b354e59dc218254798afb707704dcebaa2abe7848500a28bd449a534694c4f2`（`slug=hziai`，`url=https://hziai.cc`）与本次 PriceAI 采入的 `collected-hziai.cc`（`slug=hziai-cc`，`url=https://hziai.cc`）同 URL；若按常规 `REPLACE` 同步数据，旧提交将被采集记录替换（详情路径由 `/llm-gateway/hziai` 变为 `/llm-gateway/hziai-cc`）。另 `omniakey`（`https://omniakey.com/zh`）与既有 `collected-omniakey.com` URL/slug 不同且无唯一键冲突，继续共存。
+- Confirmed by user (`确认发布，合并冲突，Git push`).
+- Data-only SQL sync (`5,551,465` bytes, SHA-256 `54e650d126b9d6210c1517d4897f8de8c58c025f87a462a2ca8b0c72c0d75eb2`) completed on `206.119.177.74` with pre-import verified backup `ailovemoney-20261222-170433.sql.gz` (`17,981,167` bytes).
+- Approved `hziai.cc` submission replaced cleanly by `collected-hziai.cc` (`/llm-gateway/hziai-cc`); remaining 41 remote-only gateways, 25 remote-only shops, 13 non-public tables, `dist`, and `.env` preserved with verified fingerprints; 11/11 snapshots byte-identical to local.
+- Step 5 real Chromium verification on `https://aigate.live` by `程序猿 · Astra (smith)` (session `e063723c-5e46-49c0-9673-c2f5c0078047`): **11/11 PASS** (archived after completion).
+- Full publish QA: [data-refresh-20261222-priceai.md](data-refresh-20261222-priceai.md).
 - External evidence / screenshots: none outside repository; all QA receipts stored inside `taskexec/cardnav-web/docs/qa/`.
 - Cross-project changes: none.
 - Known limitations: B1（卡网仅入库在售/低库存商品，不把历史在售商品改标为缺货）；CardNav 上游翻页与详情仍被 Cloudflare 403 质询阻断（ISSUE-016 保持 open）；Hvoy `data.json` 仍 404（保留 11 月 29 日参考榜）。

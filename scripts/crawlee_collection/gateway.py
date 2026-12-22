@@ -14,6 +14,7 @@ CARDNAV_ORIGIN = "https://cardnav.xyz"
 _DETAIL_PATH = re.compile(r"^/llm-gateway/([a-z0-9][a-z0-9-]{0,120})$")
 _SPACE = re.compile(r"\s+")
 _PRICE = re.compile(r"[$¥￥]?\s*((?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?)\s*[xX×倍]?")
+_VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
 _LIST_ACTIONS = {"详情", "了解详情", "访问", "访问 ↗", "访问↗", "↗", "打开", "参与赞赏"}
 _PRICE_FIELDS = ("input_price", "output_price", "cache_input_price", "cache_output_price")
 _MODEL_LABEL_RE = re.compile(
@@ -42,8 +43,12 @@ class GatewayListing:
 
 
 class _MarkupParser(HTMLParser):
-    def __init__(self) -> None:
+    def __init__(self, *, listings: bool = False) -> None:
         super().__init__(convert_charrefs=True)
+        self._listings = listings
+        self._info_cell = False
+        self._ignored: list[str] = []
+        self._paragraph: list[str] | None = None
         self.rows: list[dict[str, object]] = []
         self._row: dict[str, object] | None = None
         self._cell: list[str] | None = None
@@ -55,10 +60,26 @@ class _MarkupParser(HTMLParser):
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         values = {key: value or "" for key, value in attrs}
+        if self._info_cell:
+            # Badge popovers may contain their own paragraphs and unrelated links.
+            if (self._ignored or tag == "button" or "popover" in values
+                    or values.get("role", "").casefold() == "dialog"
+                    or any(cls == "mobile-row-sequence" or cls.startswith("merchant-badge")
+                           for cls in values.get("class", "").split())):
+                if tag not in _VOID_TAGS:
+                    self._ignored.append(tag)
+                return
+            if tag == "p":
+                self._paragraph = []
         if tag == "tr":
             self._row = {"cells": [], "anchors": []}
         elif tag in {"td", "th"} and self._row is not None:
             self._cell = []
+            cells = self._row["cells"]
+            assert isinstance(cells, list)
+            self._info_cell = self._listings and len(cells) == 1
+            if self._info_cell:
+                self._row["info_parts"] = self._cell
         elif tag == "a" and self._row is not None:
             self._anchor = {"href": values.get("href", ""), "text": []}
             anchors = self._row["anchors"]
@@ -70,13 +91,21 @@ class _MarkupParser(HTMLParser):
             self.description = _clean(values.get("content", ""))
 
     def handle_endtag(self, tag: str) -> None:
-        if tag in {"td", "th"} and self._row is not None and self._cell is not None:
+        if self._ignored:
+            if tag == self._ignored[-1]:
+                self._ignored.pop()
+            return
+        if tag == "p" and self._paragraph is not None and self._row is not None:
+            if not self._row.get("summary"):
+                self._row["summary"] = _clean("".join(self._paragraph))
+            self._paragraph = None
+        elif tag in {"td", "th"} and self._row is not None and self._cell is not None:
             cells = self._row["cells"]
             assert isinstance(cells, list)
-            if len(cells) == 1:
-                self._row["info_parts"] = self._cell
             cells.append(_clean(" ".join(self._cell)))
             self._cell = None
+            self._info_cell = False
+            self._paragraph = None
         elif tag == "a":
             self._anchor = None
         elif tag == "tr" and self._row is not None:
@@ -89,6 +118,10 @@ class _MarkupParser(HTMLParser):
             self._heading = None
 
     def handle_data(self, data: str) -> None:
+        if self._ignored:
+            return
+        if self._paragraph is not None:
+            self._paragraph.append(data)
         cleaned = _clean(data)
         if not cleaned:
             return
@@ -107,8 +140,8 @@ def _clean(value: str) -> str:
     return _SPACE.sub(" ", value).strip()
 
 
-def _parse(html: str) -> _MarkupParser:
-    parser = _MarkupParser()
+def _parse(html: str, *, listings: bool = False) -> _MarkupParser:
+    parser = _MarkupParser(listings=listings)
     parser.feed(html)
     return parser
 
@@ -150,7 +183,7 @@ def parse_priceai_standard_models(html: str) -> set[str]:
 def discover_gateway_listings(html: str) -> list[GatewayListing]:
     """Discover only CardNav's directly rendered one-level gateway detail pages."""
     listings: dict[str, GatewayListing] = {}
-    for row in _parse(html).rows:
+    for row in _parse(html, listings=True).rows:
         anchors = row["anchors"]
         cells = row["cells"]
         assert isinstance(anchors, list) and isinstance(cells, list)
@@ -161,7 +194,7 @@ def discover_gateway_listings(html: str) -> list[GatewayListing]:
             if not re.fullmatch(r"\d+(?:\.\d+)?", cells[2]):
                 continue
             score = _number_or_none(cells[2])
-        detail_url = name = external = host = ""
+        detail_url = name = host = ""
         for anchor in anchors:
             href = str(anchor.get("href") or "")
             # Validate the literal path before any URL normalization can erase traversal.
@@ -172,19 +205,22 @@ def discover_gateway_listings(html: str) -> list[GatewayListing]:
                 text = _clean(" ".join(anchor["text"]))
                 if href == detail_url and not name and text not in _LIST_ACTIONS:
                     name = text
-            elif not external and href.startswith("https://"):
+            elif not host and href.startswith("https://"):
                 try:
                     parsed = urlsplit(href)
                 except ValueError:
                     continue
                 if parsed.hostname and parsed.hostname != "cardnav.xyz" and parsed.username is None:
-                    external, host = href, parsed.hostname.casefold()
+                    host = parsed.hostname.casefold()
         if not detail_url or not name or not host:
             continue
-        parts = row["info_parts"]
-        assert isinstance(parts, list)
-        summary = _clean(" ".join(part for part in parts if part not in _LIST_ACTIONS and part != external))
-        summary = summary.removeprefix(name).strip()
+        summary = str(row.get("summary", ""))
+        if not summary:
+            parts = row["info_parts"]
+            assert isinstance(parts, list)
+            summary = " ".join(part for part in parts
+                               if part not in _LIST_ACTIONS and not re.fullmatch(r"https://\S+", part, re.I))
+            summary = summary.removeprefix(name).strip()
         listing = GatewayListing(detail_url.rsplit("/", 1)[1], detail_url, host, name, summary, score)
         listings.setdefault(listing.slug, listing)
     return list(listings.values())

@@ -22,6 +22,13 @@ LIST_ROW_SELECTOR = "tbody tr"
 DETAIL_LOAD_MORE_SELECTOR = '[data-gateway-detail-load-more="prices"]'
 DETAIL_ROW_SELECTOR = "table tbody tr"
 EXPAND_WAIT_MS = 15_000
+# Ordinary CardNav forms also load Turnstile from challenges.cloudflare.com.
+_CHALLENGE_HTML = re.compile(
+    r"<title\b[^>]*>\s*Just a moment\b|/cdn-cgi/challenge-platform/|\bwindow\._cf_chl_opt\b"
+    r"""|\sid\s*=\s*["'](?:challenge-form|cf-challenge)["']"""
+    r"""|\sclass\s*=\s*["'](?:[^"']*\s)?cf-challenge(?=[\s"'])""",
+    re.I,
+)
 
 
 def is_challenge_response(status: int | None, headers: Mapping[str, str] | None, html: str) -> bool:
@@ -29,7 +36,7 @@ def is_challenge_response(status: int | None, headers: Mapping[str, str] | None,
         status == 403
         or any(key.lower() == "cf-mitigated" and value.strip().lower() == "challenge"
                for key, value in (headers or {}).items())
-        or re.search(r"<title\b[^>]*>\s*Just a moment\b|challenges\.cloudflare\.com", html, re.I) is not None
+        or _CHALLENGE_HTML.search(html) is not None
     )
 
 

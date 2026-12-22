@@ -242,14 +242,27 @@ class CardNavCrawlerTests(unittest.TestCase):
         self.assertEqual(self.visits, [SOURCE.url])
         self.assertLessEqual(page.wait_calls, 1)
 
+    def test_200_list_with_turnstile_form_still_collects_details(self):
+        html = LIST_HTML + '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async=""></script>'
+        self.assertFalse(crawler.is_challenge_response(200, {'content-type': 'text/html'}, html))
+        self.pages[SOURCE.url] = _FakePage(html=html)
+        captured, details = self._collect(cap=1)
+        self.assertEqual(captured, html)
+        self.assertEqual(list(details), [DETAIL])
+
     def test_200_challenge_is_not_a_detail_or_list(self):
         for url, html in ((DETAIL, '<title>Just a moment...</title>'),
-                          (SOURCE.url, '<script src="https://challenges.cloudflare.com/widget"></script>')):
-            with self.subTest(url=url):
+                          (SOURCE.url, '<script src="/cdn-cgi/challenge-platform/h/g/orchestrate"></script>'),
+                          (SOURCE.url, '<script>window._cf_chl_opt = {};</script>'),
+                          (SOURCE.url, '<form id="challenge-form"></form>'),
+                          (SOURCE.url, '<div class="panel cf-challenge"></div>')):
+            with self.subTest(url=url, html=html):
+                self.assertTrue(crawler.is_challenge_response(200, {}, html))
+                self.visits.clear()
                 self.pages[url] = _FakePage(html=html, detail=url == DETAIL)
                 with self.assertRaisesRegex(RuntimeError, 'challenge'):
                     self._collect()
-                self.assertEqual(self.visits[-1], url)
+                self.assertEqual(self.visits, [SOURCE.url, DETAIL] if url == DETAIL else [SOURCE.url])
 
     def test_empty_or_failed_details_do_not_count_as_success(self):
         self.failures[DETAIL] = TimeoutError()

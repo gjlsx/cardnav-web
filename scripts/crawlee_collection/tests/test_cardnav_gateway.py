@@ -127,6 +127,42 @@ class CardNavGatewayParserTests(unittest.TestCase):
             GatewayListing('two', 'https://cardnav.xyz/llm-gateway/two', 'two.example', 'Two', '', None),
         ])
 
+    def test_four_column_summary_prefers_description_over_badges_and_display_url(self) -> None:
+        html = """
+        <table><tr><td>1</td><td>
+          <span class="mobile-row-sequence">1</span><a href="/llm-gateway/site">SiteName</a>
+          <span class="merchant-badge-tooltip" popover="manual" role="dialog">
+            该商家为本站固定合作伙伴。<a href="/partners">了解详情</a>
+          </span>
+          <span class="merchant-badge-tooltip" popover="manual" role="dialog">
+            该商家已赞赏支持本站。<a href="/support">参与赞赏</a>
+          </span>
+          <span>其他展示文字</span><p class="data-entity-description">真实简介</p>
+          <span class="break-all">https://api.example.com</span>
+        </td><td>GPT</td><td><a href="https://api.example.com/start">访问</a></td></tr></table>
+        """
+        listing, = discover_gateway_listings(html)
+        self.assertEqual(listing.summary, "真实简介")
+
+    def test_summary_fallback_excludes_hidden_text_buttons_and_standalone_urls(self) -> None:
+        html = """
+        <table><tr><td>1</td><td>
+          <span class="mobile-row-sequence">1</span><a href="/llm-gateway/site">SiteName</a>
+          <span class="merchant-badge"><span>合作</span>说明</span>
+          <span popover><a href="https://other.example">赞赏</a></span>
+          <div role="dialog"><p>免责声明</p></div><button>复制链接</button>
+          <span>备用简介</span><span>https://api.example.com</span>
+          <a href="https://api.example.com/start">访问 ↗</a>
+        </td><td>GPT</td><td>卡</td></tr></table>
+        """
+        listing, = discover_gateway_listings(html)
+        self.assertEqual((listing.summary, listing.host), ("备用简介", "api.example.com"))
+
+    def test_five_column_description_preserves_inline_text_and_site_name(self) -> None:
+        html = CARDNAV_LIST_HTML.replace("稳定的统一入口", "LinkAi 提供<strong>稳定</strong>服务")
+        listing, = discover_gateway_listings(html)
+        self.assertEqual((listing.summary, listing.score), ("LinkAi 提供稳定服务", 263.21))
+
     def test_detail_discovery_rejects_unsafe_links_before_normalization(self) -> None:
         for href in ('/other/../llm-gateway/one', '/llm-gateway/one?q=1', '/llm-gateway/one#x',
                      'https://user@cardnav.xyz/llm-gateway/one', 'https://cardnav.xyz:8443/llm-gateway/one',

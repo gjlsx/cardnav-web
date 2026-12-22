@@ -1,12 +1,15 @@
 """Fixed source registry for the independent browser collector."""
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
 from scripts.collection.collection_lib.contracts import RecordKind
 
 
 MAX_CONCURRENCY = 1
+PRICEAI_ORIGIN = "https://priceai.cc"
+_DETAIL_SLUG = re.compile(r"[a-z0-9][a-z0-9-]{0,120}")
 PRICEAI_SOURCE_IDS = (
     "priceai-card-subscriptions",
     "priceai-official-api",
@@ -76,6 +79,18 @@ _SOURCES = (
     ),
 )
 _BY_ID = {source.source_id: source for source in _SOURCES}
+
+
+def is_allowed_priceai_transit_detail_url(url: str) -> bool:
+    # Check the literal URL: resolving it first can erase traversal or empty queries.
+    prefix = PRICEAI_ORIGIN + "/api-transit/"
+    slug = url.removeprefix(prefix)
+    return url.startswith(prefix) and slug != "models" and _DETAIL_SLUG.fullmatch(slug) is not None
+
+
+def is_allowed_priceai_product_detail_url(url: str) -> bool:
+    prefix = PRICEAI_ORIGIN + "/products/"
+    return url.startswith(prefix) and _DETAIL_SLUG.fullmatch(url[len(prefix):]) is not None
 
 
 def list_sources() -> tuple[BrowserSource, ...]:

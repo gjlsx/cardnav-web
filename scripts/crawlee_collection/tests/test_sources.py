@@ -7,6 +7,8 @@ from scripts.crawlee_collection.sources import (
     MAX_CONCURRENCY,
     PRICEAI_SOURCE_IDS,
     get_source,
+    is_allowed_priceai_product_detail_url,
+    is_allowed_priceai_transit_detail_url,
     list_sources,
     require_allowed_source,
 )
@@ -43,6 +45,23 @@ class SourceRegistryTests(unittest.TestCase):
                 "gateway_site",
             ],
         )
+
+    def test_priceai_details_are_literal_one_level_paths_not_registry_entries(self) -> None:
+        for path, allowed in (("api-transit", is_allowed_priceai_transit_detail_url),
+                              ("products", is_allowed_priceai_product_detail_url)):
+            prefix = f"https://priceai.cc/{path}/"
+            self.assertTrue(allowed(prefix + "1-safe"))
+            self.assertTrue(allowed(prefix + "s" * 121))
+            for slug in ("", "s" * 122, "-foo", "A", "a_b", "a/", "../a", "x/../a", "a%2fb",
+                         "a?", "a#b", "a?q=b", "a\n", "a/b", "/foo", "a\\b"):
+                with self.subTest(path=path, slug=slug):
+                    self.assertFalse(allowed(prefix + slug))
+            for origin in ("http://priceai.cc", "https://user@priceai.cc", "https://priceai.cc:8443",
+                           "https://priceai.cc.invalid", "https://other.example", "//priceai.cc"):
+                self.assertFalse(allowed(f"{origin}/{path}/safe"))
+        self.assertFalse(is_allowed_priceai_transit_detail_url("https://priceai.cc/api-transit/models"))
+        self.assertFalse(is_allowed_priceai_product_detail_url("https://priceai.cc/api-transit/shop"))
+        self.assertEqual(len(list_sources()), 6)
 
     def test_registry_returns_immutable_source_by_identifier(self) -> None:
         source = get_source("priceai-transit-api")

@@ -1,6 +1,6 @@
 # 独立 Crawlee 浏览器采集器
 
-这是新采集正式路径：仅使用 Crawlee for Python 的 PlaywrightCrawler。已登记六个来源项：PriceAI 三个原有公开入口、PriceAI 中转标准模型页、CardNav 中转站列表/同域一层详情，以及 Hvoy GitHub 公开 JSON。来源登记在 `sources.py`，页面解析在 `parser.py` / `gateway.py`，MySQL 复用门面在 `database.py`，默认不自动启动的 merge/import worker 在 `worker.py`，CLI 在 `cli.py`。本文于 2026-09-07 按源码核对；[当前边界](../../docs/data-nav-and-collection.md)、[数据生命周期](../../docs/collection-data-lifecycle.md) 优先于历史引擎对照记录。
+这是新采集正式路径：仅使用 Crawlee for Python 的 PlaywrightCrawler。已登记六个来源项：PriceAI 三个原有公开入口、PriceAI 中转标准模型页、CardNav 中转站列表/同域一层详情，以及 Hvoy GitHub 公开 JSON。来源登记在 `sources.py`，页面解析在 `parser.py` / `gateway.py`，MySQL 复用门面在 `database.py`，默认不自动启动的 merge/import worker 在 `worker.py`，CLI 在 `cli.py`。[当前边界](../../docs/data-nav-and-collection.md)、[数据生命周期](../../docs/collection-data-lifecycle.md) 优先于历史引擎对照记录。
 
 日常更新以[标准更新流程](../../howtorunvpsnew.md#9-标准更新流程)为基线，覆盖包大小预检、分来源落 raw、服务器数据同步、验收和异常恢复。本文件只维护本机采集命令；raw → merge/import 合同不变。以下先做只读检查，不要把采集/入库命令当作文档验证命令：
 
@@ -10,7 +10,7 @@ python -m scripts.crawlee_collection list-sources
 python -m scripts.crawlee_collection list-raw
 ```
 
-本次已批准后，按配置中的来源逐项单次采集；短任务先落 raw，CardNav 长任务独立执行。每次核对退出码、`failures`、数据库批次状态和实际字段，再使用真实 batch ID 合并：
+获批后按配置逐来源单次采集。PriceAI 中转与卡网也会串行读取详情，建议分开执行。每次核对退出码、`failures`、数据库批次状态和实际字段，再使用真实 batch ID 合并：
 
 ```powershell
 python -B -m scripts.crawlee_collection collect --source priceai-card-subscriptions
@@ -22,15 +22,22 @@ python -B -m scripts.crawlee_collection merge-once --batch <verified-new-batch-i
 
 每日操作不要用 `merge-once --source` 或省略 `--batch`：当前实现选择最早的待合并批次，可能命中历史队列。循环选项 `collect --loop`、`worker --loop` 是另外批准的持续运行能力，不是每日一次的默认步骤。
 
-耗时采集前检查本机 MySQL global/session 包大小。10 月 27 日最大页面 4,194,727 字节，略超 4 MiB；需要时按标准流程临时提高本机 global 值，让采集使用新连接，最终恢复原值，不能直接改远程库。CardNav 价格表目前存在“模型、分组、单位、四列价格”的八列布局；`gateway.py` 已兼容七列旧表，合并前仍须抽查真实单位/价格，不能只看 raw 的 `valid` 标记。
+耗时采集前检查本机 MySQL global/session 包大小。详情页可能超过默认包大小；需要时按标准流程临时提高本机 global 值，让采集使用新连接，最终恢复原值，不能直接改远程库。CardNav 价格表目前存在“模型、分组、单位、四列价格”的八列布局；`gateway.py` 已兼容七列旧表，合并前仍须抽查真实单位/价格，不能只看 raw 的 `valid` 标记。
 
 raw 完整而解析失败时保留 payload，按标准流程修复并重建纠正批次，再经原 importer 合并。当前没有通用 `reparse-batch` 命令；历史 TEMP 脚本不是新检出的依赖。原页面缺失或超出新鲜度时才重采相应来源。[ISSUE-014 QA](../../taskexec/cardnav-web/docs/qa/issue014.md)保留实际恢复证据。
 
-`collect` 只经 Crawlee `PlaywrightCrawler` 访问来源登记中的精确 URL，浏览器并发固定为 1，结果只写 raw。`worker` 默认不自动运行；配置 enabled=false 不阻止显式 CLI `collect`、`--loop`、`merge-once` 或 `worker --loop`。不要把默认关闭误认为手工操作安全锁，也不要并行启动多个入库进程：当前 worker 类内单例不是跨进程互斥。
+`collect` 只经 Crawlee `PlaywrightCrawler` 访问已登记的精确入口及由列表发现的白名单一层详情，浏览器并发固定为 1，结果只写 raw。`worker` 默认不自动运行；配置 enabled=false 不阻止显式 CLI `collect`、`--loop`、`merge-once` 或 `worker --loop`。不要把默认关闭误认为手工操作安全锁，也不要并行启动多个入库进程：当前 worker 类内单例不是跨进程互斥。
 
-Hvoy 只读取 `https://raw.githubusercontent.com/hvoyai/awesome-ai-api/main/data.json`，不继续抓详情或外部商户；`rank`、在线率、延迟与用户评分为上游中转参考，不是本站综合评分或模型价格。模板 `collect.source_ids` 有五个任务项；CardNav 任务内部会先抓 PriceAI 标准模型页，所以 registry 六项与任务五项不矛盾。实际任务以本机配置为准。
+Hvoy 只读取 `https://raw.githubusercontent.com/hvoyai/awesome-ai-api/main/data.json`，不继续抓详情或外部商户；`rank`、在线率、延迟与用户评分为上游中转参考，不是本站综合评分或模型价格。模板 `collect.source_ids` 有五个任务项；PriceAI 中转与 CardNav 任务内部都会先抓 PriceAI 标准模型页，所以 registry 六项与任务五项不矛盾。实际任务以本机配置为准。
 
-中转站采集会先读取 `https://priceai.cc/api-transit/models` 建立本批次唯一标准模型集合；模型名执行 trim、连续空白合并、casefold、空格替换为 `-`，例如 `GPT 5.6 Luna` 为 `gpt-5.6-luna`。随后从 `https://cardnav.xyz/llm-gateway` 的已渲染列表只发现 `https://cardnav.xyz/llm-gateway/<slug>` 同域详情页；不访问详情页“打开”的外部站点或模型页。仅详情中命中 PriceAI 标准模型集合的覆盖和公开价格会进入 raw，再由 merge/import 写既有中转运行表和快照。
+### 同域一层详情
+
+- `python -B -m scripts.crawlee_collection collect --source priceai-transit-api`：先读 `https://priceai.cc/api-transit/models`，再从 `/api-transit` 列表进入同域 `/api-transit/<slug>`（排除 `models`），从详情 RSC 的同一对象读取站点和模型价格。
+- `python -B -m scripts.crawlee_collection collect --source priceai-card-subscriptions`：从 `https://priceai.cc/channels` 进入同域 `/products/<slug>`，只导入详情 RSC 中明确在售或低库存、未隐藏且价格有效的报价。**不会将历史在售商品改标为缺货**。
+- PriceAI 仅跟随列表中的白名单链接，不继续访问外部商家。每个详情独立请求，预算 2 分钟；403、质询或导航地址不符即停止该来源。全局去重后再应用 `collect.max_items_per_run`（0 不限）：中转按有效站点计，不截断站内报价；卡网按有效商品计。小上限不代表只请求少量详情。
+- CardNav 中转也先读取 `https://priceai.cc/api-transit/models`，从 `https://cardnav.xyz/llm-gateway` 只进入同域 `/llm-gateway/<slug>`。两个中转来源只接受目录内的模型；空目录、无有效详情均报错。原页面用于 raw 审计，只有命中标准模型且有报价的站点才生成可导入记录。
+
+### 配置与运行边界
 
 采集/解析/merge 程序和调用顺序写死。采集几项、重采 sleep、merge 轮询等可变项只来自本目录 `catch.config`（复制 `catch.config.example`）。所有 CLI 子命令读同一份文件；GUI 或 Linux 一键也只能调这些 CLI，不得另写参数。配置只能启用 `sources.py` 已登记来源，不能增加任意 URL。不要把旧 `scripts/collection/sources.json` 导出进 `catch.config`。
 

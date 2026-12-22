@@ -122,6 +122,12 @@ def _collect_once(args: argparse.Namespace, services: dict[str, Any]) -> int:
     cap = int(load_catch_config()["collect"]["max_items_per_run"])
     for source in sources:
         try:
+            if source.page_type == "transit_api":
+                captures.extend(fetcher.fetch_priceai_transit_captures(get_source("priceai-transit-models"), source, observed_at, cap))
+                continue
+            if source.page_type == "card_subscriptions":
+                captures.extend(fetcher.fetch_priceai_subscription_captures(source, observed_at, cap))
+                continue
             if source.page_type == "cardnav_gateway_details":
                 captures.extend(fetcher.fetch_cardnav_captures(get_source("priceai-transit-models"), source, observed_at, cap))
                 continue

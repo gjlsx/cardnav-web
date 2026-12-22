@@ -1,6 +1,6 @@
 # AIGATE 数据导航与采集边界
 
-核对日期：2026-09-07。当前技术边界以本文与源码为准；业务方向见 [PRODUCT_STRATEGY](PRODUCT_STRATEGY.md)，验收顺序见 [ROADMAP](ROADMAP.md)，运行与验证状态见 [CURRENT_STATUS](CURRENT_STATUS.md)。历史设计不是当前执行授权。
+采集边界核对：2026-12-22。当前技术边界以本文与源码为准；业务方向见 [PRODUCT_STRATEGY](PRODUCT_STRATEGY.md)，验收顺序见 [ROADMAP](ROADMAP.md)，运行与验证状态见 [CURRENT_STATUS](CURRENT_STATUS.md)。历史设计不是当前执行授权。
 
 ## 公开站点与导航
 
@@ -27,7 +27,8 @@
 
 唯一数据流：已批准来源 -> 本机 raw payload / `collection_raw_records` -> 显式独立 merge/import -> runtime 表 / public snapshots。采集本身不写运行库；独立入库事务才更新其目标数据库的公开读数据。生产站不运行采集器/定时器，也不通过公开浏览器路由采集或写采集数据。
 
-- 来源/URL 登记在 `scripts/crawlee_collection/sources.py`；现有六个 registry 项包括 PriceAI 四个入口、CardNav 列表/一层详情与 Hvoy GitHub JSON。登记数不是 `collect --all` 的配置任务数；CardNav 任务会先读取 PriceAI 标准模型目录。
+- 来源/URL 登记在 `scripts/crawlee_collection/sources.py`；现有六个 registry 项包括 PriceAI 四个入口、CardNav 列表/一层详情与 Hvoy GitHub JSON。登记数不是 `collect --all` 的配置任务数；PriceAI 中转与 CardNav 共用 PriceAI 标准模型目录作为前置依赖。
+- PriceAI 只从 `https://priceai.cc/api-transit` 和 `https://priceai.cc/channels` 的列表链接分别进入同域一层 `/api-transit/<slug>`（排除 `models`）和 `/products/<slug>`。不跟随商户链接；403 或质询即停。卡网仅导入未隐藏、明确在售或低库存且价格有效的商品，不会把历史记录改标为缺货。
 - 配置仅用 `scripts/crawlee_collection/catch.config`；缺少本机文件时读取模板。程序与顺序写死，不能在配置添加任意 URL。具体键和手工命令边界见采集 README。
 - merge/import worker 已接入，默认不自动启动；串行处理 `raw_completed` 批次，只读 raw，不采集网页。轮询间隔来自 `merge.poll_interval_seconds`，模板为 10 秒。
 - 调度 enabled 默认关闭不是手工 CLI 安全锁；显式 `collect`、`--loop`、`merge-once`、`worker --loop` 会执行相应操作，不得在文档验证时随手运行。

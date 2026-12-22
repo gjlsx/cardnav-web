@@ -12,3 +12,10 @@
 - 账号路由：核对 `C:\Users\wind\.paseo\pi-codex-active.json`，`pi` 冷却至 `10:11:34+08:00`，当前有效 `activeProvider = pi-smith`（Codex Astra 账号 2）。
 - 派工对象：程序猿 · Astra (smith)（会话 `5af50672-11b9-450e-b46f-b9437fe2539d`），工作树 `C:\Users\wind\.paseo\worktrees\1l0b7gf3\feat-cardnav-priceai-collection`。
 - 派工范围：仅改动 `scripts/crawlee_collection/gateway.py`、`crawler.py` 及 `tests/test_cardnav_gateway.py`、`tests/test_expand_paginated_table.py`；严禁写 `taskexec/` 或执行 `git commit`。
+
+## Round 1 — 候选冻结与双路独立验收
+
+- 候选纯产品 SHA：`a3a3019ac235404f71cf06e5c5d4cccd8e2390ae`（仅 4 个授权文件，66/66 单测通过）。
+- 架构师专业把关（[t12220740.p001-r1-architect.md](../docs/qa/t12220740.p001-r1-architect.md)）：**BLOCK**（真实 2026-12-22 CardNav 200 载荷 `id=4309` 实测发现 2 项阻塞缺陷：1) `is_challenge_response` 误判正常 200 页面中的 Turnstile 表单脚本 `challenges.cloudflare.com/turnstile/v0/api.js`；2) `discover_gateway_listings` 将 CardNav 的合作/赞赏免责声明 popover 文本、序号与域名混入 `summary`）。
+- 独立验收者大法师 · Astra (smith)（会话 `a3cc07a0-73e4-4d0c-943c-0b340aab2eac`，[t12220740.p001-r1-archmage.md](../docs/qa/t12220740.p001-r1-archmage.md)）：**PASS**（离线合成测试与 Crawlee 1.9.3 回调链路均通过；另记 2 条非阻塞建议，不要求返工）。
+- 综合裁定：任一路 BLOCK 即进入返修（首次 BLOCK 不计入 3 轮跳过计数；本阶段保持 `doing`）。提交 `D2` 后派程序猿 · Astra (smith) 定点修复 BLOCK-A1 / BLOCK-A2 并补足回归测试。

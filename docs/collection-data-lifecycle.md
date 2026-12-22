@@ -1,6 +1,6 @@
 # AIGATE 采集数据生命周期（当前规则）
 
-更新核对：2026-09-07（原始规则确认于 2026-08-29）
+采集规则核对：2026-12-22（原始规则确认于 2026-08-29）
 适用范围：本机 Python 采集器、`ailovemoney` MySQL、桌面总控台。本文取代旧文档中的 `raw -> staging -> 自动发布` 描述。
 
 2026-10-27 操作补充：以后按[标准更新流程](../howtorunvpsnew.md#9-标准更新流程)进行人工更新。预检包大小、逐来源保存、只合并明确新 batch、检查服务器独有提交冲突、验证备份和结果；这些操作优化不改变下述 raw-first 合同，不开启循环或计划任务。
@@ -24,7 +24,15 @@
 
 可变项只放在同一份 `scripts/crawlee_collection/catch.config`（仓库内模板为 `catch.config.example`）：采集哪些已登记来源、每项上限、重采 sleep/间隔、merge worker 是否启用及其轮询间隔。精确 allowlist URL 仍在代码里，配置不能增加任意 URL。所有 CLI、未来 GUI 按钮和 Linux 一键/systemd 都只调用同一套 CLI，并由该 CLI 读取这份配置；不要为 GUI 或服务器再复制一份参数。
 
-中转站当前批准来源为 PriceAI 的精确模型目录 `https://priceai.cc/api-transit/models`、CardNav 的精确列表入口 `https://cardnav.xyz/llm-gateway`，以及 Hvoy AI 开源仓库的精确公开 JSON `https://raw.githubusercontent.com/hvoyai/awesome-ai-api/main/data.json`。CardNav 只可读取列表 DOM 已出现、且匹配同域 `/llm-gateway/<safe-slug>` 的一层详情页；不能访问详情中的外部“打开”链接、模型页、广告或其它路径。PriceAI 模型页只保存 raw payload 并提供本批次允许模型集合，不发布模型排行。Hvoy AI JSON 仅保存其原始 `rank`、站点名称、Hvoy 详情 URL、模型数/家族、可用率、延迟、用户评分/人数、支付/退款/发票等公开参考字段；其 `rank` 为来源参考位次，不是本站评分、模型能力或价格排名，Hvoy 详情 URL 不能被继续抓取。模型标准名为 trim、连续空白合并、Unicode casefold、空格替换为 `-`，例如 `GPT 5.6 Luna` -> `gpt-5.6-luna`；CardNav 详情中未命中该集合的模型不入运行库。一个详情页对应一个 `gateway_site` raw 稳定键，其白名单 `metadata_json` 可承载多个模型覆盖和公开价格；merge/import 在同一既有事务更新 `gateway_sites`、`gateway_model_coverage`、`gateway_model_prices` 及中转快照。来源可见评分只保留 raw，`site.score` 仍为展示初始值 50。
+### 中转与卡网详情
+
+- PriceAI 中转与 CardNav 先从 `https://priceai.cc/api-transit/models` 建立标准模型集合。目录仅存 raw，不发布排行。模型名去首尾空白、合并连续空白、Unicode casefold 后用 `-` 替换空格。只读各自列表中出现的同域一层详情：PriceAI `/api-transit` → `/api-transit/<slug>`（排除 `models`），CardNav `https://cardnav.xyz/llm-gateway` → `/llm-gateway/<slug>`。不跟随模型、广告、商家链接。
+- PriceAI token 报价须有倍率依据，不二次乘算；固定价须明示币种与单位。按模型和计费单位分别比较输入价、输出价，保留胜出分组整套四列。相同站点保留一页完整报价，不拼接不同页面。空目录或全无有效报价时来源失败；部分成功时无有效报价的详情只存 payload，不以空价格覆盖历史。
+- 以域名为 `gateway_site` 稳定键，模型及报价置于 `metadata_json`。合并在原事务更新 `gateway_sites`、`gateway_model_coverage`、`gateway_model_prices` 和快照。有效胜出记录会整站刷新价格，未命中键不清空。来源评分只留 raw，`site.score` 初始为 50。
+- PriceAI 卡网从 `https://priceai.cc/channels` 只进入同域 `/products/<slug>`。只剥离站点前导 `www.`，保留业务子域；清洗标题用于展示，去周期后缀的 Unicode slug 用于 SKU。每站按 SKU 与展示标题两种键全局去重取最低有效价，记录关联获选原页。**仅导入明确在售或低库存、未隐藏且有合法价格的商品**；缺货、未知、隐藏不生成记录，也不会把历史在售商品改标为缺货。全无有效商品则来源失败。
+- 两个 PriceAI 详情任务均在全局去重后应用条数上限（0 不限）：中转按有效站点、卡网按有效商品。列表和已获取详情随成功来源保存 raw；403 或质询停止该来源，不绕过防护。
+
+Hvoy AI 仅读取公开 JSON `https://raw.githubusercontent.com/hvoyai/awesome-ai-api/main/data.json`，保存原始 `rank`、站点名称、Hvoy 详情 URL、模型数/家族、可用率、延迟、用户评分/人数、支付/退款/发票等公开参考字段。其 `rank` 为来源参考位次，不是本站评分、模型能力或价格排名，不继续抓取详情。
 
 当前 MVP 的目标是本机 MySQL `ailovemoney`。采集器不在 `ai.lovemoney.live` 生产服务器运行。MVP 验收后，才可以单独批准把同一个 merge/import 事务切换到运行时服务器 MySQL；不得为远程目标创建第二种原始数据格式。
 

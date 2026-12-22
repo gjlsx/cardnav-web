@@ -2,14 +2,19 @@
 from __future__ import annotations
 
 import json
+import math
 import re
+from collections.abc import Callable, Iterator
 from html.parser import HTMLParser
 from typing import Any
 from urllib.parse import urlsplit
 
 from scripts.collection.collection_lib.pipeline import SourceCapture
 
-from .sources import BrowserSource
+from .gateway import _family, normalize_gateway_model_id, parse_priceai_standard_models
+from .sources import (
+    PRICEAI_ORIGIN, BrowserSource, is_allowed_priceai_product_detail_url, is_allowed_priceai_transit_detail_url,
+)
 
 
 _PRICE_RE = re.compile(r"([¥￥$])\s*([0-9]+(?:\.[0-9]+)?)")
@@ -255,6 +260,308 @@ def _parse_gateway(card: dict[str, Any], observed_at: str) -> dict[str, Any] | N
 def _skip_host(host: str) -> bool:
     lowered = host.casefold()
     return any(part in lowered for part in _SKIP_HOSTS)
+
+
+# A Flight record can be split anywhere, even in a JSON string escape.
+_FLIGHT_PUSH = re.compile(r'\bself\.__next_f\.push\(\s*\[\s*1\s*,\s*')
+_FLIGHT_TEXT = re.compile(r'("[^"\\]*(?:\\.[^"\\]*)*")\s*\]\s*\)')
+_FLIGHT_CONTAINER = re.compile(r"[\[{]")
+_EXTRA_FAMILIES = {"doubao": "Doubao", "minimax": "MiniMax", "llama": "Llama", "mistral": "Mistral"}
+_IN_STOCK = {"available", "in_stock", "low_stock"}
+
+
+def extract_nextjs_rsc_stream(html: str) -> str:
+    chunks = []
+    offset = 0
+    while marker := _FLIGHT_PUSH.search(html, offset):
+        text = _FLIGHT_TEXT.match(html, marker.end())
+        if not text:
+            return ""  # Never splice across a missing or malformed chunk.
+        try:
+            chunks.append(json.loads(text[1]))
+        except ValueError:
+            return ""
+        offset = text.end()
+    return "".join(chunks)
+
+
+def _flight_objects(html: str) -> Iterator[dict[str, Any]]:
+    """Decode complete Flight containers, keeping sibling props in their own object."""
+    stream = extract_nextjs_rsc_stream(html)
+    decoder = json.JSONDecoder()
+    offset = 0
+    while start := _FLIGHT_CONTAINER.search(stream, offset):
+        try:
+            value, offset = decoder.raw_decode(stream, start.start())
+        except (ValueError, RecursionError):
+            # Do not salvage inner arrays from a truncated record.
+            newline = stream.find("\n", start.start())
+            if newline < 0:
+                return
+            offset = newline + 1
+            continue
+        pending = [value]
+        while pending:
+            item = pending.pop()
+            if isinstance(item, dict):
+                yield item
+                pending.extend(reversed(item.values()))
+            elif isinstance(item, list):
+                pending.extend(reversed(item))
+
+
+class _PriceAiLinks(HTMLParser):
+    def __init__(self, allowed: Callable[[str], bool]) -> None:
+        super().__init__()
+        self.allowed = allowed
+        self.urls: dict[str, None] = {}
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag != "a":
+            return
+        href = dict(attrs).get("href") or ""
+        url = PRICEAI_ORIGIN + href if href.startswith("/") else href
+        if self.allowed(url):
+            self.urls[url] = None
+
+
+def discover_priceai_transit_detail_urls(html: str) -> list[str]:
+    links = _PriceAiLinks(is_allowed_priceai_transit_detail_url)
+    links.feed(html)
+    return list(links.urls)
+
+
+def discover_priceai_product_detail_urls(html: str) -> list[str]:
+    links = _PriceAiLinks(is_allowed_priceai_product_detail_url)
+    links.feed(html)
+    return list(links.urls)
+
+
+def _text(value: Any) -> str:
+    return _clean_text(value) if isinstance(value, str) else ""
+
+
+def _public_host(value: Any, fallback: Any) -> str:
+    try:
+        parsed = urlsplit(_text(value) or _text(fallback))
+        host = (parsed.hostname or "").casefold().rstrip(".")
+    except ValueError:
+        return ""
+    if parsed.scheme not in ("https", "http") or parsed.username is not None or _skip_host(host):
+        return ""
+    return host if re.fullmatch(r"[\w-]+(?:\.[\w-]+)+", host) else ""
+
+
+def _nonnegative(value: Any) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:
+        return None
+    try:
+        return float(value) if math.isfinite(value) else None
+    except OverflowError:
+        return None
+
+
+def _transit_quote(item: dict[str, Any], model_id: str) -> dict[str, Any] | None:
+    mode = item.get("billingMode")
+    if mode == "token":
+        if item.get("fixedPrice") is not None:
+            return None  # Conflicting fixed charge and token rate.
+        multiplier = _nonnegative(item.get("modelMultiplier"))
+        if multiplier is None and _nonnegative(item.get("stationGroupMultiplier")) is None:
+            return None
+        fields = ("inputPrice", "outputPrice", "cacheReadPrice", "cacheWritePrice")
+        values = [_nonnegative(item.get(key)) for key in fields]
+        if any(item.get(key) is not None and price is None for key, price in zip(fields, values)):
+            return None
+        if all(price is None for price in values):
+            if multiplier is None:
+                return None
+            values[:2] = [multiplier, multiplier]
+        unit = "倍率"  # The four upstream columns are already effective rates.
+    elif mode in ("per_request", "fixed"):
+        fixed = _nonnegative(item.get("fixedPrice"))
+        currency = _text(item.get("fixedPriceCurrency"))
+        label = _text(item.get("fixedPriceUnit"))
+        if fixed is None or not currency or not label:
+            return None
+        unit = f"{currency} / {'次' if label == 'request' else label}"
+        values = [fixed, None, None, None]
+    else:
+        return None
+    family = _family(model_id)
+    if family == "Other":
+        family = _EXTRA_FAMILIES.get(model_id.split("-", 1)[0]) or _text(item.get("family")) or "Other"
+    return {
+        "model_id": model_id, "model_family": family, "billing_unit": unit,
+        "input_price": values[0], "output_price": values[1],
+        "cache_input_price": values[2], "cache_output_price": values[3],
+    }
+
+
+def _quote_rank(quote: dict[str, Any]) -> tuple[float, ...]:
+    return tuple(quote[k] if quote[k] is not None else math.inf for k in ("input_price", "output_price"))
+
+
+def parse_priceai_transit_detail(
+    detail_url: str, html: str, *, allowed_models: set[str], observed_at: str,
+) -> dict[str, Any] | None:
+    if not is_allowed_priceai_transit_detail_url(detail_url):
+        return None
+    for block in _flight_objects(html):
+        station, prices = block.get("station"), block.get("prices")
+        if not isinstance(station, dict) or not isinstance(prices, list):
+            continue
+        host = _public_host(station.get("websiteUrl"), station.get("apiBaseUrl"))
+        name = _text(station.get("name"))
+        if not host or not name:
+            continue
+        models = {}
+        for item in prices:
+            if not isinstance(item, dict):
+                continue
+            model_id = normalize_gateway_model_id(_text(item.get("standardModel")))
+            if model_id not in allowed_models:
+                continue
+            quote = _transit_quote(item, model_id)
+            if not quote:
+                continue
+            key = (model_id, quote["billing_unit"])
+            if key not in models or _quote_rank(quote) < _quote_rank(models[key]):
+                models[key] = quote
+        if not models:
+            continue
+        metrics = station.get("availability")
+        if not isinstance(metrics, dict):
+            metrics = {}
+        rate = _nonnegative(metrics.get("sevenDayRate"))
+        percent = None
+        if rate is not None and 0 < rate <= 100:
+            percent = round(rate * 100, 2) if rate <= 1 else rate
+        latency = _nonnegative(metrics.get("avgLatency7dMs", station.get("avgLatency7dMs")))
+        if latency is None:
+            latency = _nonnegative(metrics.get("latestLatencyMs", station.get("latestLatencyMs")))
+        return {
+            "normalized_site": host, "url": f"https://{host}", "site_name": name, "display_name": name,
+            "summary": _text(station.get("summary")), "observed_at": observed_at, "provenance": "priceai-browser",
+            "metadata_json": {
+                "availability_percent": percent, "avg_success_latency_ms": int(latency) if latency is not None else None,
+                "models": list(models.values()),
+            },
+        }
+    return None
+
+
+def _unicode_slug(text: str) -> str:
+    return re.sub(r"[^\w]+", "-", text.strip().casefold(), flags=re.UNICODE).strip("-_")
+
+
+def parse_priceai_product_detail(detail_url: str, html: str, *, observed_at: str) -> list[dict[str, Any]]:
+    if not is_allowed_priceai_product_detail_url(detail_url):
+        return []
+    rows = []
+    for block in _flight_objects(html):
+        offers = block.get("offers")
+        if not isinstance(offers, list):
+            continue
+        for offer in offers:
+            if not isinstance(offer, dict) or offer.get("hidden") is True:
+                continue
+            status = offer.get("effectiveStatus")
+            if status is None or (isinstance(status, str) and not status.strip()):
+                status = offer.get("status")
+            price = _nonnegative(offer.get("price"))
+            if _text(status) not in _IN_STOCK or price is None:
+                continue
+            host = _public_host(offer.get("url"), offer.get("shopUrl"))
+            if host.startswith("www.") and host.count(".") >= 2:
+                host = host[4:]
+            title = _text(offer.get("sourceTitle"))
+            sku = _unicode_slug(_SHOP_SUFFIX_RE.sub("", title))
+            if not sku:
+                product_id = offer.get("canonicalProductId")
+                sku = _unicode_slug(str(product_id) if type(product_id) is int else _text(product_id))
+            if not host or not title or not sku:
+                continue
+            rows.append({
+                "normalized_site": host, "site_name": _text(offer.get("sourceStoreName")) or _text(offer.get("sourceName")) or host,
+                "canonical_sku": sku, "model_or_plan": title, "display_name": title,
+                "platform_family": _text(offer.get("categorySlug")), "currency": _text(offer.get("currency")) or "CNY",
+                "price": price, "stock_status": "in_stock", "observed_at": observed_at, "provenance": "priceai-browser",
+            })
+    return rows
+
+
+def _audit_page(source: BrowserSource, body: str, url: str = "") -> SourceCapture:
+    mapping = _source_mapping(source)
+    if url:
+        mapping["public_url"] = url
+    return SourceCapture(source=mapping, body=body, rows=[], content_type="text/html", kind=source.record_kind)
+
+
+def _better_station(candidate: dict[str, Any], current: dict[str, Any]) -> bool:
+    new = candidate["metadata_json"]["models"]
+    old = current["metadata_json"]["models"]
+    if len(new) != len(old):
+        return len(new) > len(old)
+    # Only replace equal coverage when the same units improve without a regression.
+    before = {(q["model_id"], q["billing_unit"]): _quote_rank(q) for q in old}
+    after = {(q["model_id"], q["billing_unit"]): _quote_rank(q) for q in new}
+    return before.keys() == after.keys() and before != after and all(after[k] <= before[k] for k in before)
+
+
+def build_priceai_transit_captures(
+    model_source: BrowserSource, model_html: str, list_source: BrowserSource, list_html: str,
+    detail_pages: dict[str, str], *, observed_at: str, max_items_per_run: int = 0,
+) -> list[SourceCapture]:
+    allowed_models = parse_priceai_standard_models(model_html)
+    if not allowed_models:
+        raise RuntimeError("PriceAI standard model catalog is empty")
+    captures = [_audit_page(model_source, model_html), _audit_page(list_source, list_html)]
+    sites = {}
+    for url, html in detail_pages.items():
+        capture = _audit_page(list_source, html, url)
+        captures.append(capture)
+        try:
+            row = parse_priceai_transit_detail(url, html, allowed_models=allowed_models, observed_at=observed_at)
+        except (ValueError, TypeError, OverflowError):
+            continue  # Preserve the malformed detail for audit, never emit empty coverage.
+        if not row:
+            continue
+        host = row["normalized_site"]
+        # Publish one complete station, never combine prices from different pages.
+        if host not in sites or _better_station(row, sites[host][1]):
+            sites[host] = (capture, row)
+    if not sites:
+        raise RuntimeError("PriceAI: no valid transit details with standard model prices")
+    for capture, row in list(sites.values())[:max_items_per_run or None]:
+        capture.rows.append(row)
+    return captures
+
+
+def build_priceai_subscription_captures(
+    list_source: BrowserSource, list_html: str, detail_pages: dict[str, str], *,
+    observed_at: str, max_items_per_run: int = 0,
+) -> list[SourceCapture]:
+    captures = [_audit_page(list_source, list_html)]
+    by_sku = {}
+    by_title = {}
+    for url, html in detail_pages.items():
+        capture = _audit_page(list_source, html, url)
+        captures.append(capture)
+        for row in parse_priceai_product_detail(url, html, observed_at=observed_at):
+            host = row["normalized_site"]
+            for index, key in ((by_sku, row["canonical_sku"]), (by_title, row["model_or_plan"])):
+                identity = (host, key)
+                if identity not in index or row["price"] < index[identity][1]["price"]:
+                    index[identity] = (capture, row)
+    # Raw identity is the SKU, while the current publisher replaces by display title.
+    winners = [(capture, row) for capture, row in by_sku.values()
+               if by_title[(row["normalized_site"], row["model_or_plan"])][1] is row]
+    if not winners:
+        raise RuntimeError("PriceAI: no valid in-stock product offers")
+    for capture, row in winners[:max_items_per_run or None]:
+        capture.rows.append(row)
+    return captures
 
 
 def _decode_embedded(html: str) -> str:

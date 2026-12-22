@@ -1,4 +1,4 @@
-"""Serial PlaywrightCrawler adapter for approved entries and one-level CardNav details."""
+"""Serial PlaywrightCrawler adapter for approved entries and one-level details."""
 from __future__ import annotations
 
 import asyncio
@@ -15,7 +15,14 @@ from .gateway import (
     CARDNAV_ORIGIN, build_cardnav_captures, discover_gateway_listings, is_allowed_cardnav_detail_url,
     parse_priceai_standard_models,
 )
-from .sources import MAX_CONCURRENCY, BrowserSource, require_allowed_source
+from .parser import (
+    build_priceai_subscription_captures, build_priceai_transit_captures,
+    discover_priceai_product_detail_urls, discover_priceai_transit_detail_urls,
+)
+from .sources import (
+    MAX_CONCURRENCY, BrowserSource, is_allowed_priceai_product_detail_url,
+    is_allowed_priceai_transit_detail_url, require_allowed_source,
+)
 
 LIST_LOAD_MORE_SELECTOR = '[data-gateway-load-more="sites"]'
 LIST_ROW_SELECTOR = "tbody tr"
@@ -126,37 +133,123 @@ class PlaywrightPageFetcher:
             list_html, detail_pages = asyncio.run(self._collect_cardnav_pages(list_source, max_items_per_run))
         return build_cardnav_captures(model_source, model_html, list_source, list_html, detail_pages, observed_at=observed_at)
 
+    def fetch_priceai_transit_captures(
+        self, model_source: BrowserSource, list_source: BrowserSource, observed_at: str, max_items_per_run: int,
+    ):
+        require_allowed_source("priceai-transit-models", model_source.url)
+        require_allowed_source("priceai-transit-api", list_source.url)
+        model_html = self.fetch_html(model_source)
+        if is_challenge_response(None, None, model_html) or not parse_priceai_standard_models(model_html):
+            raise RuntimeError("PriceAI standard model catalog is empty or blocked")
+        html = self.fetch_html(list_source)
+        pages = self._priceai_details(list_source, html, discover_priceai_transit_detail_urls,
+                                      is_allowed_priceai_transit_detail_url)
+        return build_priceai_transit_captures(
+            model_source, model_html, list_source, html, pages, observed_at=observed_at, max_items_per_run=max_items_per_run,
+        )
+
+    def fetch_priceai_subscription_captures(
+        self, source: BrowserSource, observed_at: str, max_items_per_run: int,
+    ):
+        require_allowed_source("priceai-card-subscriptions", source.url)
+        html = self.fetch_html(source)
+        pages = self._priceai_details(source, html, discover_priceai_product_detail_urls,
+                                      is_allowed_priceai_product_detail_url)
+        return build_priceai_subscription_captures(
+            source, html, pages, observed_at=observed_at, max_items_per_run=max_items_per_run,
+        )
+
+    def _priceai_details(
+        self, source: BrowserSource, html: str, discover: Callable[[str], list[str]], allowed: Callable[[str], bool],
+    ) -> dict[str, str]:
+        if is_challenge_response(None, None, html):
+            raise RuntimeError("PriceAI list blocked by upstream challenge")
+        urls = discover(html)
+        if not urls:
+            raise RuntimeError("PriceAI list has no approved details")
+        if not all(allowed(url) for url in urls):
+            raise ValueError("PriceAI detail URL is not allowed")
+        if self._runner is None:
+            return asyncio.run(self._playwright_pages(urls))
+        pages = {}
+        for url in urls:
+            body = self._runner(replace(source, url=url))
+            if is_challenge_response(None, None, body):
+                raise RuntimeError("PriceAI detail blocked by upstream challenge")
+            pages[url] = body
+        return pages
+
     async def _playwright_fetch(self, source: BrowserSource) -> str:
+        pages = await self._playwright_pages([source.url], body_text=source.page_type == "hvoyai_transit_reference_json")
+        if source.url not in pages:
+            raise RuntimeError(f"Capture failed for {source.source_id}")
+        return pages[source.url]
+
+    async def _playwright_pages(self, urls: list[str], *, body_text: bool = False) -> dict[str, str]:
+        """Run each prevalidated URL as an independent, serial navigation."""
         from crawlee import ConcurrencySettings
         from crawlee.configuration import Configuration
         from crawlee.crawlers import PlaywrightCrawler, PlaywrightCrawlingContext
 
-        html = {"value": ""}
-        crawler = PlaywrightCrawler(
-            max_requests_per_crawl=1,
-            max_crawl_depth=0,
-            retry_on_blocked=False,
-            concurrency_settings=ConcurrencySettings(min_concurrency=1, max_concurrency=1, desired_concurrency=1),
-            configuration=Configuration(storage_dir=tempfile.mkdtemp(prefix="crawlee-priceai-")),
-            headless=True,
-        )
-
-        @crawler.router.default_handler
-        async def handler(context: PlaywrightCrawlingContext) -> None:
-            current = str(context.request.url)
-            if source.page_type == "transit_model_catalog":
-                if current != source.url or context.page.url != source.url:
-                    raise ValueError("Model catalog navigation URL is not allowed")
-            elif current.split("?", 1)[0].rstrip("/") != source.url.rstrip("/"):
-                raise ValueError(f"URL is not allowed for {source.source_id}")
-            html["value"] = (
-                await context.page.locator("body").inner_text()
-                if source.page_type == "hvoyai_transit_reference_json"
-                else await context.page.content()
+        allowed = set(urls)
+        pages: dict[str, str] = {}
+        failure = ""
+        with tempfile.TemporaryDirectory(prefix="crawlee-priceai-") as storage:
+            crawler = PlaywrightCrawler(
+                max_requests_per_crawl=len(urls), max_crawl_depth=0,
+                retry_on_blocked=False, max_request_retries=0, max_session_rotations=0,
+                navigation_timeout=timedelta(minutes=2), request_handler_timeout=timedelta(minutes=2),
+                concurrency_settings=ConcurrencySettings(min_concurrency=1, max_concurrency=1, desired_concurrency=1),
+                configuration=Configuration(storage_dir=storage),
+                headless=True,
             )
 
-        await crawler.run([source.url])
-        return html["value"]
+            def stop(reason: str) -> None:
+                nonlocal failure
+                if not failure:
+                    failure = reason
+                    crawler.stop(reason)
+
+            @crawler.pre_navigation_hook
+            async def before_navigation(context) -> None:
+                current = str(context.request.url)
+                if failure or current not in allowed:
+                    stop("Request URL is not allowed")
+                    raise RuntimeError(failure)
+
+                # Crawlee can reject the main response before calling the router.
+                def observe(response) -> None:
+                    if response.url == current and is_challenge_response(response.status, response.headers, ""):
+                        stop("Upstream HTTP 403" if response.status == 403 else "Upstream challenge")
+
+                context.page.on("response", observe)
+
+            @crawler.failed_request_handler
+            async def failed_request(context, error: Exception) -> None:
+                if getattr(error, "status_code", None) == 403:
+                    stop("Upstream HTTP 403")
+
+            @crawler.router.default_handler
+            async def handler(context: PlaywrightCrawlingContext) -> None:
+                current = str(context.request.url)
+                page = context.page
+                if failure:
+                    return
+                if current not in allowed or page.url != current:
+                    stop("Navigation URL is not allowed")
+                    return
+                html = await page.locator("body").inner_text() if body_text else await page.content()
+                if page.url != current:
+                    stop("Navigation URL is not allowed")
+                elif is_challenge_response(None, None, html):
+                    stop("Upstream challenge")
+                else:
+                    pages[current] = html
+
+            await crawler.run(urls)
+        if failure:
+            raise RuntimeError(failure)
+        return pages
 
     async def _collect_cardnav_pages(self, source: BrowserSource, max_items_per_run: int) -> tuple[str, dict[str, str]]:
         """Use Crawlee Playwright for the list and only its directly rendered detail links."""

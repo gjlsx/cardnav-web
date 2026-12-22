@@ -24,3 +24,10 @@
 
 - 切号原因（2026-12-22 08:07 Asia/Hong_Kong）：原 `pi-smith`（Codex Astra 账号 2）会话 `5af50672-11b9-450e-b46f-b9437fe2539d` 命中 `The usage limit has been reached`，已记录 `pi-smith` 冷却至 `2026-12-22T13:07:52+08:00` 并归档原会话；对距保守受限超 2.5 小时的 `pi`（Codex Astra 账号 1）探活成功（会话 `3caf2f2b-673a-44d2-a027-a663c2a508e3` 返回 `READY`），已清空 `pi` 限额字段并将 `activeProvider` 切至 `pi`，保留同一 Worktree 现场接力。
 - 派工对象：程序猿 · Astra（Codex Astra 账号 1 / `pi`，会话 `3caf2f2b-673a-44d2-a027-a663c2a508e3`），定点修复 BLOCK-A1（Turnstile 表单脚本误判）与 BLOCK-A2（合作/赞赏气泡污染 `summary`）。
+
+## Round 2 — 候选冻结与双路独立验收（双路 PASS）
+
+- 候选纯产品 SHA：`110d387c6f0198894c6fe0547570f392d4770624`（仅 4 个授权文件，70/70 单测通过）。
+- 架构师专业把关（[t12220740.p001-r2-architect.md](../docs/qa/t12220740.p001-r2-architect.md)）：**PASS**（真实载荷 `id=4309` 实测 Turnstile 误报消除、50 站简介纯净无气泡/URL 泄露）。
+- 独立验收者大法师 · Astra（会话 `a0659ece-d3a1-4dbe-a217-b5978a895781`，[t12220740.p001-r2-archmage.md](../docs/qa/t12220740.p001-r2-archmage.md)）：**PASS**（独立回放 `4308`/`4309` 验证 50/50 简介一致、0 气泡泄露、70/70 单测通过）。
+- 终态更新：双路均 PASS，任务行 `t12220740.p001` 更新为 `done`，`Git` 填入 `110d387c6f0198894c6fe0547570f392d4770624`。

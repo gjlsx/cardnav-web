@@ -41,6 +41,9 @@
 
 - Keep new behavior aligned with the confirmed architecture. Do not add a fast-path script, mock-only protocol, UI-only operation, or alternate publish route that would bypass the normal raw -> merge/import lifecycle.
 - Every new operational capability needs a reproducible one-line CLI path. Astro/Node changes need targeted `pnpm run typecheck`, `pnpm test`, or `pnpm run build` evidence as applicable. A browser-visible change also needs verification through the actual local browser entry point; route, build, or unit-test output alone is supporting evidence.
+- Browser tooling split (`ego-browser` vs Playwright):
+  - Prefer `ego-browser` (`ego-lite`; run `ego-browser skill` first) for daily browser debugging, checking UI/console/network errors, local `http://127.0.0.1:3101/` visual/interaction verification, and Step 5 post-publish read-only public site verification (`https://aigate.live` / `https://ai.lovemoney.live`). On Windows PowerShell, run `ego-browser nodejs` via a temporary UTF-8 `.mjs` file rather than multiline/Chinese `-e` strings, close tabs cleanly with `task.finish({ keep: [] })`, and do not clear profile-wide cookies/storage unless explicitly needed.
+  - Keep **Crawlee + Playwright** for browser collection adapters (`scripts/crawlee_collection/`) and isolated, repeatable automated regression/E2E tests that require clean browser contexts or Playwright `route`/CDP interception. Do not migrate collection adapters or isolated automated test suites to `ego-browser`.
 - Preserve unrelated working-tree edits. Prefer small scoped changes, remove only code made unused by the same approved change, and state pre-existing test failures separately.
 
 ## MySQL and sensitive data

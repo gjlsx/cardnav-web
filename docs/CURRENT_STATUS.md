@@ -1,16 +1,16 @@
 ---
 scope: cardnav-web
-updated_at: 2026-12-29 23:55 Asia/Hong_Kong
+updated_at: 2026-12-30 04:20 Asia/Hong_Kong
 timezone: Asia/Hong_Kong
 tags: [aigate, roadmap, collection, deploy, taskexec]
-summary: December 29 data-only refresh published to production (206.119.177.74) with 0 server conflicts. Production now has 667 gateways (624 local + 43 preserved submissions; 4 new collected PriceAI gateways), 54 shops (28 local + 26 preserved submissions), 9,082 gateway prices, 9,277 coverage rows, 1,774 shop products (1,501 displayed), 37 official prices, and 11/11 byte-identical snapshots. CardNav crawled 441/441 pages but parsed 0 valid standard-model details (ISSUE-016 open); Hvoy data.json remains 404 (Nov 29 retained). Production dist/env unchanged; live ego-browser and LikeShop checks PASS.
+summary: December 30 full release (tasklist12300256, merge d2d5e59, deployed SHA f39392d) closed ISSUE-016 (CardNav detail parser recovery: 298 sites / 10,682 quotes) and ISSUE-009 (aigate.live Let's Encrypt ECDSA cert, Apache vhost, server PUBLIC_SITE_URL=https://aigate.live, 0 local URLs in dist/SEO), and published bilingual /sponsor pages. Production has 705 gateways (668 local + 37 preserved; 6 approved URL conflicts merged), 54 shops (28 + 26 preserved), 13,349 gateway prices, 13,445 coverage rows, 1,774 shop products, 37 official prices, and 11/11 byte-identical snapshots. Step 5 live verification passed all release-scope checks and surfaced pre-existing ISSUE-017 (/api/shop-products.json stale Aug 28 shop-products-packed snapshot).
 ---
 
 # Current Status
 
 ## Current product and approved direction
 
-- Brand/domain: **AIGATE**, [aigate.live](https://aigate.live/). Latest release 2026-10-11: actual public Chrome HTTPS pages returned 200; legacy `/llm-gateway?model=gpt` arrived on the new domain with path/query preserved. Removed Russian dynamic/prerendered paths returned 404. Direct-origin new-domain certificate failure remains separate from successful public-browser HTTPS evidence.
+- Brand/domain: **AIGATE**, [aigate.live](https://aigate.live/). Latest full release **2026-12-30** (`f39392d`): **ISSUE-009 closed** — `aigate.live` now has its own Let's Encrypt ECDSA origin certificate (`SAN: DNS:aigate.live`), dedicated Apache vhost (`aigate.live.conf`), server `PUBLIC_SITE_URL=https://aigate.live`, and verified `https://aigate.live` canonical/OG/robots/sitemap/llms with 0 loopback URLs; legacy `/llm-gateway?model=gpt` returns 308 with path/query preserved; removed `/ru` returns 404.
 - Product goal: credible AI purchasing decisions and measurable referrals. SEO/GEO are acquisition methods.
 - Monetization order: fixed sponsorship, labeled paid placement and advertising; then referrals to specified operator-owned gateway/commercial sites with affiliation disclosure.
 - Organic ranking and scoring remain independent of sponsorship or ownership. Gateway natural/sponsored split from tasklist09122137 is now deployed and locally/production verified within available data; no real sponsor=true gateway exists for browser branch coverage. Transparent composite scoring remains a direction, with formula/evidence still pending.
@@ -43,7 +43,15 @@ summary: December 29 data-only refresh published to production (206.119.177.74) 
 - Production serves public data and does not run a collector/scheduler. LikeShop ports 8086/8090/8095 stay isolated. Public browser routes do not collect or write collection data.
 - Source facts, upstream ranks, editorial judgment and sponsorship are distinct. Do not present upstream rank or initial score 50 as a newly verified AIGATE score.
 
-## Latest verified data sync — 2026-12-29 (PriceAI official, shops & transit)
+## Latest verified full release & CardNav recovery — 2026-12-30 (tasklist12300256 + ISSUE-009 + ISSUE-016)
+
+- Completed `tasklist12300256` under Standard AI Workflow (`--no-ff` merge `d2d5e59`, delivery `f39392d`, Node `158/158`, `typecheck` 0/0/0, Crawlee `99/99`, Deployment TEMP-table `16/16`): fixed CardNav detail cell noise (`mobile-row-sequence`, nested ignore stack), version dot normalization (`claude-opus-5-6` → `claude-opus-5.6`), and unpriced-row overwrite (**ISSUE-016 closed**); merged and refactored bilingual `/sponsor` & `/en/sponsor` pages + SEO routes; added `validate_dist_public_urls` and strict no-`-k` `aigate.live` origin TLS probes to `publish_ai_lovemoney.py`.
+- Full CardNav capture (`batch-20261229193720-089656`, explicitly merged → `imported`, `runtime_writes=296`, all 58 historical `raw_completed` untouched): **298/298** valid sites with **10,682** standard model quotes (+44 new collected sites).
+- **ISSUE-009 closed** on `206.119.177.74`: backed up `.env`/vhost (`issue009-20261230-031953`), issued Let's Encrypt ECDSA cert for `aigate.live` (valid until 2027-03-29), enabled `aigate.live.conf`, updated server `.env` to `PUBLIC_SITE_URL=https://aigate.live`, rebuilt `dist` with `PUBLIC_SITE_URL=https://aigate.live`, and ran `publish_ai_lovemoney.py` (backups `20261230-040847.tar.gz` & `.sql.gz` verified and retained).
+- Production final counts: **705 gateways** (668 local + 37 preserved remote-only submissions; 6 user-approved same-URL submissions merged to `collected-*`), **54 shops** (28 local + 26 preserved), **13,349 gateway prices**, **13,445 coverage rows**, **1,774 shop products**, **37 official prices**, **11/11 byte-identical snapshots**, all 13 excluded tables unchanged (`0` new remote raw). Strict origin HTTPS (no `-k`) verified `https://aigate.live` canonical/OG/robots/sitemap/llms with 0 loopback URLs.
+- Step 5 read-only `ego-browser` verification by `程序猿 · Astra (smith)` confirmed all release-scope routes, bilingual `/sponsor`, 390px mobile menus, old-domain 308, `/ru` 404, and LikeShop `8086/8090/8095` 200; surfaced pre-existing **ISSUE-017** (`/api/shop-products.json` returns stale Aug 28 8-row `shop-products-packed` on `/shops` client-side sort) and pre-existing `/llm-gateway` list UTC vs detail Beijing 8h display offset. [Release QA](../taskexec/cardnav-web/docs/qa/release-20261230-issue009-016-sponsor.md) · [Delivery](../taskexec/cardnav-web/docs/qa/delivery-tasklist12300256.md).
+
+## Historical data sync — 2026-12-29 (PriceAI official, shops & transit)
 
 - Data-only refresh through the standard local raw → explicit merge → 12-table `public-runtime` export (`howtorunvpsnew.md#9` + `§4.0`). No production `dist` upload, restart, `.env` edit, collector/timer, or `git push`. Pre-existing unrelated sponsor/SEO working-tree edits on `main` were preserved.
 - Explicitly imported three new verified batches: `batch-20261229150314-488345` (`priceai-official-api`, 25 valid rows / 13 priced), `batch-20261229150801-155865` (`priceai-card-subscriptions`, 913 valid in-stock CNY offers across 69 pages), and `batch-20261229154146-183653` (`priceai-transit-api`, 30 active gateways / 1,329 standard model quotes, including 4 new collected sites `TIBO`, `77WAI`, `贝贝`, `悟空AI`). All 58 pre-existing `raw_completed` batches stayed untouched. `hvoyai-awesome-ai-api` remained HTTP 404 (Nov 29 snapshot retained); `cardnav-gateway-details` crawled 441/441 pages with 0 HTTP errors but parsed zero valid standard-model details (explicit failure, no dirty batch; `ISSUE-016` open).
@@ -130,11 +138,11 @@ The following is historical repository evidence, not product tests rerun in the 
 
 ## Next TODO
 
-后续“更新采集数据、更新服务器数据”统一按[标准更新流程](../howtorunvpsnew.md#9-标准更新流程)执行；README/采集 README 和 AGENTS 已接入同一入口。流程先区分数据更新与代码发布，提前检查包大小，分来源落 raw，只合并明确新批次，并在服务器写入前确认人工提交冲突。本轮实际更新见上方 12 月 29 日记录。
+后续“更新采集数据、更新服务器数据”统一按[标准更新流程](../howtorunvpsnew.md#9-标准更新流程)执行；README/采集 README 和 AGENTS 已接入同一入口。流程先区分数据更新与代码发布，提前检查包大小，分来源落 raw，只合并明确新批次，并在服务器写入前确认人工提交冲突。本轮完整发布见上方 12 月 30 日记录。
 
-12 月 29 日已完成仅数据刷新并发布 PriceAI 官方 API（25 条）、卡网在售商品（913 条）与中转站（30 站 / 1,329 条报价，含 4 个新收录站点）；生产构建与环境未变，0 冲突，43 条中转与 26 条商户独有提交完整保留。CardNav 441/441 页已无 403 但详情页未解析出有效标准模型报价（`ISSUE-016` 保持 open，待独立排查上游详情结构变化）；Hvoy 登记的 `data.json` 仍 404（保留 11 月 29 日 1,061 条参考榜）。卡网仅入库明确在售/低库存商品（不改标历史缺货）。不要启动 worker 清空 58 个历史 `raw_completed` 队列；本机 `max_allowed_packet` 保持 64 MiB。
+12 月 30 日已完成 `tasklist12300256` 研发与完整生产发布，正式关闭 **ISSUE-009**（`aigate.live` 独立证书、Apache vhost、生产 `.env` 与零回环地址 `dist`）和 **ISSUE-016**（CardNav 全量恢复 298 站 / 10,682 条报价），并上线中英 `/sponsor` 赞助页。Hvoy 登记的 `data.json` 仍 404（保留 11 月 29 日 1,061 条参考榜）。不要启动 worker 清空 58 个历史 `raw_completed` 队列；本机 `max_allowed_packet` 保持 64 MiB。
 
-仅中英及 ISSUE-012 新构建已于 10 月 11 日发布，旧 `/ru` 404、无脚本商品正文/JSON-LD 一致性已验收。优先在独立批准的配置修复任务处理 ISSUE-009（生产 canonical/构建公开 URL 与新域源站 TLS），并在隔离环境查清 ISSUE-010 的完整备份恢复字节差异。之后维护既有适配器和价格来源覆盖、补齐赞助/英文翻译验收；外部榜单继续只作来源参考。自测仍需用户提供并批准开源仓库、revision、数据使用、执行模型/服务商和费用上限；生产统计启用不进入本次后续范围，会话数不能冒充周唯一用户，北极星 unavailable。路线仍为 M0 最小计量/M1 核心信任→M3 可信比较→M5a 小范围商业交付，须按各自证据验收，不由本次数据发布代替。
+后续优先处理 Step 5 暴露的既有遗留缺陷 **ISSUE-017**（`/api/shop-products.json` 仍读取 8 月 28 日陈旧 8 条 `shop-products-packed` 快照，导致 `/shops` 点击客户端排序时条数由 1,501 跌至 8 条），以及隔离环境查清 **ISSUE-010** 的完整备份恢复字节差异和 `/llm-gateway` 列表 UTC 与详情北京时间 8 小时展示差异。之后维护既有适配器和价格来源覆盖、补齐赞助/英文翻译验收；外部榜单继续只作来源参考。自测仍需用户提供并批准开源仓库、revision、数据使用、执行模型/服务商和费用上限；生产统计启用不进入本次后续范围，会话数不能冒充周唯一用户，北极星 unavailable。路线仍为 M0 最小计量/M1 核心信任→M3 可信比较→M5a 小范围商业交付，须按各自证据验收，不由本次数据发布代替。
 
 ## Durable references
 

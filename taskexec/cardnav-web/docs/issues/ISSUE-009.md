@@ -1,7 +1,7 @@
 # ISSUE-009 — 生产公开 URL（canonical/SEO）与源站 TLS 证书配置修复说明
 
 - **Priority**: P1
-- **Status**: open（根因已于 2026-12-30 实测定位；本说明仅落盘可执行方案，实际修改配置与重发需另行批准）
+- **Status**: done（2026-12-30 已获批完成 VPS 证书/vhost/`.env` 修复、`PUBLIC_SITE_URL=https://aigate.live` 生产重建发布及源站+公网 Step 5 验收，详见 [release-20261230-issue009-016-sponsor.md](../qa/release-20261230-issue009-016-sponsor.md)）
 - **Scope**: 生产 `.env`、构建期 `PUBLIC_SITE_URL`、`aigate.live` 源站 Apache vhost 与 TLS 证书；严禁改动 LikeShop（`dtch.yg2022.top` 8086/8090/8095）、同机其它站点（`ai.yg2022.top`、`tuoke.lovemoney.ink`）、数据库内容、采集器或统计开关。
 
 ---

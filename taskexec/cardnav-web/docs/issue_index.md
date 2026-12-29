@@ -10,10 +10,11 @@
 | ISSUE-006 | P1 | done | Repair measurement correctness and incomplete tasklist09100118 acceptance | docs/issues/ISSUE-006.md |
 | ISSUE-007 | P2 | done | Record upstream-reference, daily manual-operation, and benchmark-placeholder decisions | docs/issues/ISSUE-007.md |
 | ISSUE-008 | P1 | done | Keep raw local and align public export, compressed backups and restore | docs/issues/ISSUE-008.md |
-| ISSUE-009 | P1 | open | Production canonical uses localhost and origin certificate omits aigate.live | docs/issues/ISSUE-009.md |
+| ISSUE-009 | P1 | done | Production canonical/SEO URLs and aigate.live origin TLS certificate fixed, deployed and verified December 30 | docs/issues/ISSUE-009.md |
 | ISSUE-010 | P1 | open | Recheck full-backup restore byte parity for three public snapshots | docs/issues/ISSUE-010.md |
 | ISSUE-011 | P1 | done | Remove Russian locale/content; Chinese/English build published and verified October 11 | docs/issues/ISSUE-011.md |
 | ISSUE-012 | P1 | done | Refactor SEO/GEO content parity, safe JSON and discovery; published and verified October 11 | docs/issues/ISSUE-012.md |
 | ISSUE-013 | P1 | done | Remove obsolete build pages; archive regression and production release verified | docs/issues/ISSUE-013.md |
 | ISSUE-014 | P1 | done | Correct CardNav grouped price columns; approved local refresh and server public-data sync verified | docs/issues/ISSUE-014.md |
-| ISSUE-016 | P1 | open | CardNav handler budget/error reporting improved; upstream pagination still times out | docs/issues/ISSUE-016.md |
+| ISSUE-016 | P1 | done | CardNav detail cell noise, version dot matching and unpriced-row overwrite fixed; 298 sites / 10,682 quotes published December 30 | docs/issues/ISSUE-016.md |
+| ISSUE-017 | P1 | open | /api/shop-products.json serves stale Aug 28 shop-products-packed (8 rows) on /shops client-side sort | docs/issues/ISSUE-017.md |

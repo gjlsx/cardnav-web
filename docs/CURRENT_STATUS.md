@@ -1,9 +1,9 @@
 ---
 scope: cardnav-web
-updated_at: 2026-12-22 17:30 Asia/Hong_Kong
+updated_at: 2026-12-29 23:55 Asia/Hong_Kong
 timezone: Asia/Hong_Kong
 tags: [aigate, roadmap, collection, deploy, taskexec]
-summary: December 22 CardNav compatibility + PriceAI one-level detail upgrade (tasklist12220740) merged and data-only published. Production has 661 gateways (620 local + 41 preserved; hziai.cc merged with approval), 53 shops (28 local + 25 preserved), 8,907 gateway prices (1,359 refreshed 2026-12-22), 1,129 shop products (810 refreshed 2026-12-22), 37 official prices, and 11 byte-identical snapshots. CardNav remains blocked by Cloudflare 403 (explicit failure, ISSUE-016 open) and Hvoy data.json 404 (Nov 29 retained). Production dist/env unchanged; Step 5 real-browser checks 11/11 PASS.
+summary: December 29 data-only refresh published to production (206.119.177.74) with 0 server conflicts. Production now has 667 gateways (624 local + 43 preserved submissions; 4 new collected PriceAI gateways), 54 shops (28 local + 26 preserved submissions), 9,082 gateway prices, 9,277 coverage rows, 1,774 shop products (1,501 displayed), 37 official prices, and 11/11 byte-identical snapshots. CardNav crawled 441/441 pages but parsed 0 valid standard-model details (ISSUE-016 open); Hvoy data.json remains 404 (Nov 29 retained). Production dist/env unchanged; live ego-browser and LikeShop checks PASS.
 ---
 
 # Current Status
@@ -43,7 +43,14 @@ summary: December 22 CardNav compatibility + PriceAI one-level detail upgrade (t
 - Production serves public data and does not run a collector/scheduler. LikeShop ports 8086/8090/8095 stay isolated. Public browser routes do not collect or write collection data.
 - Source facts, upstream ranks, editorial judgment and sponsorship are distinct. Do not present upstream rank or initial score 50 as a newly verified AIGATE score.
 
-## Latest verified collector upgrade & data sync — 2026-12-22 (PriceAI one-level details)
+## Latest verified data sync — 2026-12-29 (PriceAI official, shops & transit)
+
+- Data-only refresh through the standard local raw → explicit merge → 12-table `public-runtime` export (`howtorunvpsnew.md#9` + `§4.0`). No production `dist` upload, restart, `.env` edit, collector/timer, or `git push`. Pre-existing unrelated sponsor/SEO working-tree edits on `main` were preserved.
+- Explicitly imported three new verified batches: `batch-20261229150314-488345` (`priceai-official-api`, 25 valid rows / 13 priced), `batch-20261229150801-155865` (`priceai-card-subscriptions`, 913 valid in-stock CNY offers across 69 pages), and `batch-20261229154146-183653` (`priceai-transit-api`, 30 active gateways / 1,329 standard model quotes, including 4 new collected sites `TIBO`, `77WAI`, `贝贝`, `悟空AI`). All 58 pre-existing `raw_completed` batches stayed untouched. `hvoyai-awesome-ai-api` remained HTTP 404 (Nov 29 snapshot retained); `cardnav-gateway-details` crawled 441/441 pages with 0 HTTP errors but parsed zero valid standard-model details (explicit failure, no dirty batch; `ISSUE-016` open).
+- Production (`206.119.177.74`, backup `ailovemoney-20261229-234736.sql.gz` gzip-tested and retained alongside Oct 11 site archive; Deployment TEMP-table tests `12/12 PASS`): **0 conflicts**; **667 gateways** (624 local + 43 preserved submissions), **54 shops** (28 local + 26 preserved submissions), **9,082 gateway prices**, **9,277 coverage rows**, **1,774 shop products**, **37 official prices**, and **11/11 byte-identical snapshots**. All 13 excluded tables, remote `dist` hash, and `.env` hash are unchanged.
+- Live read-only `ego-browser` & HTTP probes on `https://aigate.live` PASS (`/llm-gateway` 624 & `2026-12-29`, `/llm-gateway/tibochatgpt-com` 15 models/prices, `/shops` 1,501 displayed & `2026-12-29`, `/official-price` `2026-12-29`, `/ranking-reference?tab=transit` 1,061 Nov 29 rows & `tab=prices` 1,402 rows, old-domain 308 redirect, `/ru` 404, 390px zh/en 0 overflow, LikeShop 8086/8090/8095 all 200). [Data refresh QA](../taskexec/cardnav-web/docs/qa/data-refresh-20261229.md).
+
+## Historical collector upgrade & data sync — 2026-12-22 (PriceAI one-level details)
 
 - Completed under `tasklist12220740` (Standard AI Workflow, `--no-ff` merge `b880777`, Crawlee `96/96 PASS`, Deployment TEMP-table `12/12 PASS`): adapted CardNav 4-column list parsing & explicit Cloudflare 403/challenge detection without bypass, and enabled same-origin one-level detail collection for `priceai-transit-api` (`/api-transit/<slug>`) and `priceai-card-subscriptions` (`/products/<slug>`).
 - Explicitly imported `batch-20261222010102-333186` (`priceai-transit-api`: 30 active gateways, 1,359 standard model quotes) and `batch-20261222010455-007096` (`priceai-card-subscriptions`: 810 valid in-stock CNY offers). All 58 pre-existing `raw_completed` batches stayed untouched. `cardnav-gateway-details` failed explicitly with HTTP 403 upstream challenge (no dirty batch); prior CardNav data and Nov 29 Hvoy snapshot stayed intact.
@@ -123,9 +130,9 @@ The following is historical repository evidence, not product tests rerun in the 
 
 ## Next TODO
 
-后续“更新采集数据、更新服务器数据”统一按[标准更新流程](../howtorunvpsnew.md#9-标准更新流程)执行；README/采集 README 和 AGENTS 已接入同一入口。流程先区分数据更新与代码发布，提前检查包大小，分来源落 raw，只合并明确新批次，并在服务器写入前确认人工提交冲突。本轮实际更新见上方 12 月 22 日记录。
+后续“更新采集数据、更新服务器数据”统一按[标准更新流程](../howtorunvpsnew.md#9-标准更新流程)执行；README/采集 README 和 AGENTS 已接入同一入口。流程先区分数据更新与代码发布，提前检查包大小，分来源落 raw，只合并明确新批次，并在服务器写入前确认人工提交冲突。本轮实际更新见上方 12 月 29 日记录。
 
-12 月 22 日已完成 `tasklist12220740` 采集升级并发布 PriceAI 中转（30 站 / 1,359 条报价）与卡网在售商品（810 条）及早间官方 API 数据；生产构建与环境未变，原有 41 条中转与 25 条商户独有提交保留（`hziai.cc` 已按授权合并为 `collected-hziai.cc`）。CardNav 翻页与详情仍被 Cloudflare 403 质询阻断，ISSUE-016 保持 open；Hvoy 登记的 `data.json` 仍 404（保留 11 月 29 日 1,061 条参考榜）。卡网仅入库明确在售/低库存商品（不改标历史缺货）。不要启动 worker 清空 58 个历史 `raw_completed` 队列；本机 `max_allowed_packet` 保持 64 MiB。
+12 月 29 日已完成仅数据刷新并发布 PriceAI 官方 API（25 条）、卡网在售商品（913 条）与中转站（30 站 / 1,329 条报价，含 4 个新收录站点）；生产构建与环境未变，0 冲突，43 条中转与 26 条商户独有提交完整保留。CardNav 441/441 页已无 403 但详情页未解析出有效标准模型报价（`ISSUE-016` 保持 open，待独立排查上游详情结构变化）；Hvoy 登记的 `data.json` 仍 404（保留 11 月 29 日 1,061 条参考榜）。卡网仅入库明确在售/低库存商品（不改标历史缺货）。不要启动 worker 清空 58 个历史 `raw_completed` 队列；本机 `max_allowed_packet` 保持 64 MiB。
 
 仅中英及 ISSUE-012 新构建已于 10 月 11 日发布，旧 `/ru` 404、无脚本商品正文/JSON-LD 一致性已验收。优先在独立批准的配置修复任务处理 ISSUE-009（生产 canonical/构建公开 URL 与新域源站 TLS），并在隔离环境查清 ISSUE-010 的完整备份恢复字节差异。之后维护既有适配器和价格来源覆盖、补齐赞助/英文翻译验收；外部榜单继续只作来源参考。自测仍需用户提供并批准开源仓库、revision、数据使用、执行模型/服务商和费用上限；生产统计启用不进入本次后续范围，会话数不能冒充周唯一用户，北极星 unavailable。路线仍为 M0 最小计量/M1 核心信任→M3 可信比较→M5a 小范围商业交付，须按各自证据验收，不由本次数据发布代替。
 

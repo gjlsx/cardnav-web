@@ -2,6 +2,7 @@
  * 文件说明: 定义商品页公开数据的紧凑传输结构，并提供打包与字段读取函数。
  */
 import type { PublicProductRow, PublicSiteRow } from './store.js';
+import { formatBeijingTimeMs, parseUtcTimestampMs } from './time-format.js';
 
 const PACKED_SHOP_PRODUCTS_VERSION = 2;
 const DEFAULT_PRICE_UNIT = '¥';
@@ -67,32 +68,6 @@ export type PackedShopProductsData = {
   d?: Array<NonNullable<PublicProductRow['channelDetails']>>;
 };
 
-const beijingDateFormatter = new Intl.DateTimeFormat('sv-SE', {
-  timeZone: 'Asia/Shanghai',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-  second: '2-digit',
-  hour12: false,
-});
-
-function timestampMs(input: string | null | undefined) {
-  if (!input) return null;
-  const value = new Date(input).getTime();
-  return Number.isFinite(value) ? value : null;
-}
-
-function formatBeijingTime(input: number | null | undefined) {
-  if (!input) return '';
-  const date = new Date(input);
-  if (Number.isNaN(date.getTime())) return '';
-  const parts = beijingDateFormatter.formatToParts(date);
-  const lookup = Object.fromEntries(parts.map(part => [part.type, part.value]));
-  return `${lookup.year}-${lookup.month}-${lookup.day} ${lookup.hour}:${lookup.minute}:${lookup.second}`;
-}
-
 function normalizePriceUnit(unit: string | null | undefined) {
   const value = String(unit ?? '').trim();
   if (!value) return '';
@@ -127,7 +102,7 @@ export function packShopProductsData(data: PublicShopProductsData): PackedShopPr
       site.id,
       site.name,
       site.url,
-      timestampMs(site.lastProductRefreshSuccessAt),
+      parseUtcTimestampMs(site.lastProductRefreshSuccessAt),
       Number(site.score) || 0,
       site.sponsor ? 1 : 0,
     ];
@@ -143,7 +118,7 @@ export function packShopProductsData(data: PublicShopProductsData): PackedShopPr
         product.siteId,
         product.siteName,
         product.siteUrl,
-        timestampMs(product.siteProductRefreshSuccessAt),
+        parseUtcTimestampMs(product.siteProductRefreshSuccessAt),
         Number(product.siteScore) || 0,
         product.siteSponsor ? 1 : 0,
       ]);
@@ -157,7 +132,7 @@ export function packShopProductsData(data: PublicShopProductsData): PackedShopPr
       product.productUrl || '',
       typeof product.stock === 'number' ? product.stock : null,
       product.inStock ? 1 : 0,
-      timestampMs(product.refreshedAt),
+      parseUtcTimestampMs(product.refreshedAt),
       Number(product.score) || 0,
       product.standardProduct || '',
       product.platform || '',
@@ -166,7 +141,7 @@ export function packShopProductsData(data: PublicShopProductsData): PackedShopPr
       typeof product.channelCount === 'number' ? product.channelCount : null,
       typeof product.availableChannelCount === 'number' ? product.availableChannelCount : null,
       typeof product.outOfStockChannelCount === 'number' ? product.outOfStockChannelCount : null,
-      timestampMs(product.sampledAt),
+      parseUtcTimestampMs(product.sampledAt),
       product.isSample ? 1 : 0,
       product.sourceName || '',
       product.sourcePageUrl || '',
@@ -182,7 +157,7 @@ export function packShopProductsData(data: PublicShopProductsData): PackedShopPr
     sc: data.totalSiteCount,
     pc: data.totalProductCount,
     ...(typeof data.totalInStockProductCount === 'number' ? { ipc: data.totalInStockProductCount } : {}),
-    l: timestampMs(data.latestRefreshedAt),
+    l: parseUtcTimestampMs(data.latestRefreshedAt),
     ...(typeof data.initialProductLimit === 'number' ? { i: data.initialProductLimit } : {}),
     x: data.isPartial ? 1 : 0,
     ...(data.products.some(product => product.channelDetails?.length) ? { d: data.products.map(product => product.channelDetails ?? []) } : {}),
@@ -236,7 +211,7 @@ export function shopSiteLastRefreshMs(site: PackedShopSiteRow | null | undefined
 }
 
 export function shopSiteLastRefreshTime(site: PackedShopSiteRow | null | undefined) {
-  return formatBeijingTime(shopSiteLastRefreshMs(site));
+  return formatBeijingTimeMs(shopSiteLastRefreshMs(site));
 }
 
 export function shopSiteScore(site: PackedShopSiteRow | null | undefined) {
@@ -283,7 +258,7 @@ export function shopProductRefreshedMs(product: PackedShopProductRow) {
 }
 
 export function shopProductRefreshTime(product: PackedShopProductRow) {
-  return formatBeijingTime(shopProductRefreshedMs(product));
+  return formatBeijingTimeMs(shopProductRefreshedMs(product));
 }
 
 export function shopProductScore(product: PackedShopProductRow) {

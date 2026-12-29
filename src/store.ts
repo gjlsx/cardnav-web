@@ -7,9 +7,12 @@ import mysql from 'mysql2/promise';
 import { aggregateCatalogProducts, catalogProductSlugsForTarget } from './catalog.js';
 import { parseReferenceScore } from './leaderboard-evidence.js';
 import { mergeModelLeaderboardTaskSlugs } from './model-leaderboard.js';
-import type { PackedShopProductsData, PublicShopProductsData } from './shop-products-data.js';
+import type { PublicShopProductsData } from './shop-products-data.js';
+import { formatBeijingRefreshTime, parseUtcTimestampMs } from './time-format.js';
 import { compareGatewaySitesNatural } from './gateway-ranking.js';
 import { validatePublicSubmittedUrl, type PublicSubmittedUrlRejectReason } from './submitted-url.js';
+
+export { formatBeijingRefreshTime };
 
 export type PublicSiteRow = {
   id: string;
@@ -154,7 +157,6 @@ export type PopularSearchTermsSnapshot = {
 type SubmitSiteUrlErrorKey = PublicSubmittedUrlRejectReason | 'duplicateUrl' | 'invalidGatewayInfo' | 'gatewayInvalidUrl' | 'gatewayInvalidApiEndpoint';
 type PublicSnapshotKey =
   | 'shop-products'
-  | 'shop-products-packed'
   | 'popular-search-terms'
   | 'gateway-sites'
   | 'gateway-models'
@@ -186,16 +188,6 @@ type DatabaseClient = {
 };
 
 let pool: mysql.Pool | null = null;
-const beijingDateFormatter = new Intl.DateTimeFormat('sv-SE', {
-  timeZone: 'Asia/Shanghai',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-  second: '2-digit',
-  hour12: false,
-});
 
 function getPool() {
   if (!pool) {
@@ -233,15 +225,6 @@ async function loadPublicSnapshot<T>(key: PublicSnapshotKey): Promise<T | null> 
     }
     throw error;
   }
-}
-
-export function formatBeijingRefreshTime(input: string | null | undefined): string {
-  if (!input) return '';
-  const date = new Date(input);
-  if (Number.isNaN(date.getTime())) return '';
-  const parts = beijingDateFormatter.formatToParts(date);
-  const lookup = Object.fromEntries(parts.map(part => [part.type, part.value]));
-  return `${lookup.year}-${lookup.month}-${lookup.day} ${lookup.hour}:${lookup.minute}:${lookup.second}`;
 }
 
 function displayGatewayFamily(family: string) {
@@ -578,21 +561,29 @@ async function loadMySqlOfficialPriceCatalog(): Promise<PublicOfficialPriceCatal
   return result.rows.map(row => ({ appSlug: String(row.app_slug), planSlug: String(row.plan_slug), appName: String(row.app_name), planName: String(row.plan_name), displayName: String(row.display_name), urlSlug: String(row.url_slug), isDefault: row.is_default === true || row.is_default === 1 || row.is_default === '1', displayOrder: Number(row.display_order) || 0 }));
 }
 
+function latestShopRefreshAt(snapshot: PublicShopProductsData): string | null {
+  const explicit = snapshot.latestRefreshedAt;
+  if (explicit && parseUtcTimestampMs(explicit) !== null) return explicit;
+  // Match the runtime MAX across all sites, before filtering or slicing the product list.
+  let latest: string | null = null;
+  let latestMs = -Infinity;
+  for (const site of snapshot.sites) {
+    const ms = parseUtcTimestampMs(site.lastProductRefreshSuccessAt);
+    if (ms !== null && ms > latestMs) {
+      latestMs = ms;
+      latest = site.lastProductRefreshSuccessAt;
+    }
+  }
+  return latest;
+}
+
 export async function loadShopProductsData(options: ShopProductsOptions = {}): Promise<PublicShopProductsData> {
-  const snapshot = await loadPublicSnapshot<{
-    sites: PublicSiteRow[];
-    products: PublicProductRow[];
-    totalSiteCount: number;
-    totalProductCount: number;
-    totalInStockProductCount?: number;
-    latestRefreshedAt?: string | null;
-    latestRefreshTime: string;
-    isPartial: boolean;
-  }>('shop-products');
+  const snapshot = await loadPublicSnapshot<PublicShopProductsData>('shop-products');
   const productLimit = typeof options.productLimit === 'number' && Number.isFinite(options.productLimit)
     ? Math.max(1, Math.floor(options.productLimit))
     : null;
   if (snapshot) {
+    const latestRefreshedAt = latestShopRefreshAt(snapshot);
     const snapshotIsAggregate = snapshot.products.every(product => Array.isArray(product.channelDetails));
     const aggregateProducts = applyCatalogTarget(snapshotIsAggregate ? snapshot.products : aggregateCatalogProducts(snapshot.products), options.target);
     const sourceProducts = aggregateProducts.map(product => ({ ...product, siteSponsor: product.siteSponsor === true }));
@@ -604,6 +595,8 @@ export async function loadShopProductsData(options: ShopProductsOptions = {}): P
     const availableCount = aggregateProducts.length;
     return {
       ...snapshot,
+      latestRefreshedAt,
+      latestRefreshTime: formatBeijingRefreshTime(latestRefreshedAt) || snapshot.latestRefreshTime || '',
       sites,
       products,
       totalProductCount: aggregateProducts.length,
@@ -613,10 +606,6 @@ export async function loadShopProductsData(options: ShopProductsOptions = {}): P
     };
   }
   return loadMySqlShopProductsData(options);
-}
-
-export async function loadPackedShopProductsSnapshot(): Promise<PackedShopProductsData | null> {
-  return loadPublicSnapshot<PackedShopProductsData>('shop-products-packed');
 }
 
 export async function withMeasurementTransaction<T>(operation: (connection: mysql.PoolConnection) => Promise<T>): Promise<T> {
@@ -675,6 +664,22 @@ export async function loadHomepageAnnouncement(fallbackMessage: string) {
   return { message: normalizeHomepageAnnouncement(snapshot, fallbackMessage) };
 }
 
+function normalizeGatewaySiteSnapshotRow(site: PublicGatewaySiteRow): PublicGatewaySiteRow {
+  return {
+    ...site,
+    sponsor: site.sponsor === true,
+    createdTime: formatBeijingRefreshTime(site.createdAt) || site.createdTime || '',
+    latestGatewayRefreshTime: formatBeijingRefreshTime(site.latestGatewayRefreshAt) || site.latestGatewayRefreshTime || '',
+  };
+}
+
+function normalizeGatewayModelSnapshotRow(model: PublicGatewayModelRow): PublicGatewayModelRow {
+  return {
+    ...model,
+    latestGatewayRefreshTime: formatBeijingRefreshTime(model.latestGatewayRefreshAt) || model.latestGatewayRefreshTime || '',
+  };
+}
+
 export async function loadGatewaySites(options: PublicListLimitOptions = {}): Promise<PublicGatewaySitesData> {
   const snapshot = await loadPublicSnapshot<PublicGatewaySitesData>('gateway-sites');
   if (snapshot) {
@@ -682,7 +687,7 @@ export async function loadGatewaySites(options: PublicListLimitOptions = {}): Pr
     const sites = sortGatewaySites(filterGatewaySitesByModelFamily(snapshot.sites, options.modelFamily));
     return {
       ...snapshot,
-      sites: sites.slice(0, limit ?? sites.length).map(site => ({ ...site, sponsor: site.sponsor === true })),
+      sites: sites.slice(0, limit ?? sites.length).map(normalizeGatewaySiteSnapshotRow),
       totalSiteCount: sites.length,
       sitesWithPricesCount: sites.filter(site => site.priceCount > 0).length,
     };
@@ -706,7 +711,7 @@ export async function loadGatewayModels(options: PublicListLimitOptions = {}): P
   const snapshot = await loadPublicSnapshot<PublicGatewayModelsData>('gateway-models');
   if (snapshot) {
     const limit = safeListLimit(options.limit);
-    return { ...snapshot, models: snapshot.models.slice(0, limit ?? snapshot.models.length) };
+    return { ...snapshot, models: snapshot.models.slice(0, limit ?? snapshot.models.length).map(normalizeGatewayModelSnapshotRow) };
   }
   return loadMySqlGatewayModels(options);
 }
@@ -716,7 +721,7 @@ export async function loadGatewaySiteBySlug(slug: string): Promise<PublicGateway
   if (!normalizedSlug) return null;
   const snapshot = await loadPublicSnapshot<Pick<PublicGatewaySitesData, 'sites'>>('gateway-sites');
   const site = snapshot?.sites.find(item => item.slug === normalizedSlug);
-  if (site) return { ...site, sponsor: site.sponsor === true };
+  if (site) return normalizeGatewaySiteSnapshotRow(site);
   return loadMySqlGatewaySiteBySlug(normalizedSlug);
 }
 

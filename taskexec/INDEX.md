@@ -12,6 +12,7 @@
 
 | Scope | Tasklist | Title | Status | MergeSHA | Tag | Delivery |
 |---|---|---|---|---|---|---|
+| `cardnav-web` | [tasklist12300256.md](cardnav-web/docs/backuptask/tasklist12300256.md) | architect: ISSUE-016 CardNav 详情解析修复、赞助页/SEO 合入与 ISSUE-009 发布门禁（2/2 完成） | archived | `d2d5e59bfda69f96b37f204ca9e51877df04e7c3` | — | [delivery-tasklist12300256.md](cardnav-web/docs/qa/delivery-tasklist12300256.md) |
 | `cardnav-web` | [tasklist12220740.md](cardnav-web/docs/backuptask/tasklist12220740.md) | architect: CardNav 改版兼容与 PriceAI 同域一层详情采集升级（2/2 完成） | archived | `b880777ad752130e67ee775cf0db0b78f4ea9124` | — | [delivery-tasklist12220740.md](cardnav-web/docs/qa/delivery-tasklist12220740.md) |
 | `cardnav-web` | [tasklist10050042.md](cardnav-web/docs/backuptask/tasklist10050042.md) | AIGATE 单次批准来源刷新、raw 留本机、公开数据与当前构建发布（9/9 闭环） | archived | — | — | [p0_codex_t10050042.p009.md](cardnav-web/docs/qa/p0_codex_t10050042.p009.md) |
 | `cardnav-web` | [tasklist09122137.md](cardnav-web/docs/backuptask/tasklist09122137.md) | AIGATE M1 中转站自然榜与赞助展示可信隔离（5/5 本机完成） | archived | — | — | — |

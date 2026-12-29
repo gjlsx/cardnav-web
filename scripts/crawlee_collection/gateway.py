@@ -47,6 +47,7 @@ class _MarkupParser(HTMLParser):
         super().__init__(convert_charrefs=True)
         self._listings = listings
         self._info_cell = False
+        self._header_cell = False
         self._ignored: list[str] = []
         self._paragraph: list[str] | None = None
         self.rows: list[dict[str, object]] = []
@@ -58,25 +59,36 @@ class _MarkupParser(HTMLParser):
         self.description = ""
         self.text: list[str] = []
 
+    def _is_cell_noise(self, tag: str, values: dict[str, str]) -> bool:
+        if tag == "button" and (
+            self._info_cell or self._header_cell
+            or any(key in values for key in ("popovertarget", "aria-haspopup", "aria-expanded"))
+        ):
+            return True
+        return (
+            "popover" in values
+            or values.get("role", "").casefold() in {"dialog", "tooltip"}
+            or values.get("aria-hidden", "").casefold() == "true"
+            or any(cls == "mobile-row-sequence" or cls.startswith("merchant-badge")
+                   for cls in values.get("class", "").split())
+        )
+
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         values = {key: value or "" for key, value in attrs}
-        if self._info_cell:
-            # Badge popovers may contain their own paragraphs and unrelated links.
-            if (self._ignored or tag == "button" or "popover" in values
-                    or values.get("role", "").casefold() == "dialog"
-                    or any(cls == "mobile-row-sequence" or cls.startswith("merchant-badge")
-                           for cls in values.get("class", "").split())):
-                if tag not in _VOID_TAGS:
-                    self._ignored.append(tag)
-                return
-            if tag == "p":
-                self._paragraph = []
+        if self._ignored or (self._cell is not None and self._is_cell_noise(tag, values)):
+            # Track every nested element so an inner closing tag cannot end the ignored subtree.
+            if tag not in _VOID_TAGS:
+                self._ignored.append(tag)
+            return
+        if self._info_cell and tag == "p":
+            self._paragraph = []
         if tag == "tr":
             self._row = {"cells": [], "anchors": []}
         elif tag in {"td", "th"} and self._row is not None:
             self._cell = []
             cells = self._row["cells"]
             assert isinstance(cells, list)
+            self._header_cell = tag == "th"
             self._info_cell = self._listings and len(cells) == 1
             if self._info_cell:
                 self._row["info_parts"] = self._cell
@@ -104,6 +116,7 @@ class _MarkupParser(HTMLParser):
             assert isinstance(cells, list)
             cells.append(_clean(" ".join(self._cell)))
             self._cell = None
+            self._header_cell = False
             self._info_cell = False
             self._paragraph = None
         elif tag == "a":
@@ -160,7 +173,10 @@ def _number_or_none(value: str) -> float | None:
 
 def _family(model_id: str) -> str:
     prefix = model_id.split("-", 1)[0]
-    return {"gpt": "GPT", "claude": "Claude", "gemini": "Gemini", "grok": "Grok", "glm": "GLM", "deepseek": "DeepSeek", "kimi": "Kimi", "qwen": "Qwen"}.get(prefix, "Other")
+    return {
+        "gpt": "GPT", "claude": "Claude", "gemini": "Gemini", "grok": "Grok", "glm": "GLM",
+        "deepseek": "DeepSeek", "kimi": "Kimi", "qwen": "Qwen", "minimax": "MiniMax",
+    }.get(prefix, "Other")
 
 
 def parse_priceai_standard_models(html: str) -> set[str]:
@@ -240,7 +256,7 @@ def parse_cardnav_gateway_detail(
 ) -> dict[str, object]:
     """Map one public detail page to a single gateway raw record with model price metadata."""
     parser = _parse(html)
-    models: list[dict[str, object]] = []
+    deduped: dict[str, dict[str, object]] = {}
     unit_column = 2
     for row in parser.rows:
         cells = row["cells"]
@@ -255,19 +271,22 @@ def parse_cardnav_gateway_detail(
             continue
         model_id = normalize_gateway_model_id(str(cells[1]))
         if model_id not in allowed_models:
+            model_id = re.sub(r"(?<=\d)-(?=\d)", ".", model_id)
+            if model_id not in allowed_models:
+                continue
+        prices = {
+            field: _number_or_none(str(cells[index]))
+            for index, field in enumerate(_PRICE_FIELDS, start=unit_column + 1)
+        }
+        # An unpriced composite channel must not overwrite a priced channel for the same model.
+        if all(price is None for price in prices.values()):
             continue
-        models.append(
-            {
-                "model_id": model_id,
-                "model_family": _family(model_id),
-                "billing_unit": _clean(str(cells[unit_column])),
-                "input_price": _number_or_none(str(cells[unit_column + 1])),
-                "output_price": _number_or_none(str(cells[unit_column + 2])),
-                "cache_input_price": _number_or_none(str(cells[unit_column + 3])),
-                "cache_output_price": _number_or_none(str(cells[unit_column + 4])),
-            }
-        )
-    deduped = {str(model["model_id"]): model for model in models}
+        deduped[model_id] = {
+            "model_id": model_id,
+            "model_family": _family(model_id),
+            "billing_unit": _clean(str(cells[unit_column])),
+            **prices,
+        }
     page_text = " ".join(parser.text)
     availability = _metric(page_text, "可访问性")
     latency_seconds = _metric(page_text, "平均响应")

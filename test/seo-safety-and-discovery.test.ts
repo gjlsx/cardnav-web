@@ -11,6 +11,7 @@ import {
   buildSitemapTxt,
   buildSitemapXml,
   getPublicSeoRoutesForAllLocales,
+  getStaticPublicSeoRoutes,
   type PublicSeoRoute,
 } from '../src/seo-routes.js';
 import { getMessages } from '../src/i18n/messages.js';
@@ -78,7 +79,7 @@ test('sitemaps omit invalid dates instead of rolling them over or emitting arbit
   }
 });
 
-test('ranking references and partnership pages are discoverable in Chinese and English', () => {
+test('ranking, partnership and sponsor pages are discoverable in Chinese and English', () => {
   const routes = getPublicSeoRoutesForAllLocales();
   const documents = [buildSitemapXml(baseUrl, routes), buildSitemapTxt(baseUrl, routes), buildLlmsTxt(baseUrl, routes)];
   for (const locale of ['zh', 'en'] as const) {
@@ -87,6 +88,7 @@ test('ranking references and partnership pages are discoverable in Chinese and E
     for (const [suffix, title] of [
       ['/ranking-reference', messages.nav.modelLeaderboard],
       ['/partnership', messages.nav.partnership],
+      ['/sponsor', messages.actions.sponsor],
     ]) {
       const pathname = `${prefix}${suffix}`;
       const matches = routes.filter(route => route.pathname === pathname);
@@ -95,6 +97,17 @@ test('ranking references and partnership pages are discoverable in Chinese and E
       assert.ok(matches[0].description.trim(), pathname);
       for (const document of documents) assert.ok(document.includes(`${baseUrl}${pathname}`), pathname);
     }
+  }
+});
+
+test('each sponsor page appears exactly once in the static sitemap and llms.txt', () => {
+  const routes = [...getStaticPublicSeoRoutes('zh'), ...getStaticPublicSeoRoutes('en')];
+  const sitemap = buildSitemapXml(baseUrl, routes);
+  const llms = buildLlmsTxt(baseUrl, getPublicSeoRoutesForAllLocales());
+  for (const pathname of ['/sponsor', '/en/sponsor']) {
+    assert.equal(routes.filter(route => route.pathname === pathname).length, 1, pathname);
+    assert.equal(sitemap.split(`<loc>${baseUrl}${pathname}</loc>`).length - 1, 1, pathname);
+    assert.equal(llms.split(`](${baseUrl}${pathname})`).length - 1, 1, pathname);
   }
 });
 

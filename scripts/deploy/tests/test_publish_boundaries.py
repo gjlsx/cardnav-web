@@ -133,6 +133,66 @@ class PublishTests(unittest.TestCase):
             with patch.object(publish, 'load_dotenv', return_value={}), patch.object(publish.subprocess, 'run', side_effect=run):
                 publish.export_sql(target)
 
+    def test_pack_rejects_local_public_urls_before_touching_archive(self):
+        for filename, host in (
+            ('robots.txt', '127.0.0.1:3101'), ('sitemap.xml', 'localhost'),
+            ('sitemap-static.xml', 'localhost:3101'), ('llms.txt', '127.0.0.1'),
+            ('en/sponsor/index.html', 'LOCALHOST:8080'),
+        ):
+            with self.subTest(filename=filename), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                entry = root / 'dist/server/entry.mjs'
+                entry.parent.mkdir(parents=True)
+                entry.touch()
+                page = root / 'dist/client' / filename
+                page.parent.mkdir(parents=True)
+                page.write_text(f'公开网址 http://{host}/sponsor', encoding='utf-8')
+                archive = root / 'dist.tar.gz'
+                archive.write_bytes(b'previous')
+                with patch.object(publish, 'ROOT', root), \
+                     patch.object(publish.subprocess, 'run', side_effect=lambda *a, **kw: archive.touch()) as tar:
+                    with self.assertRaisesRegex(ValueError, 'PUBLIC_SITE_URL') as error:
+                        publish.pack_dist(archive)
+                    self.assertIn(page.name, str(error.exception))
+                    tar.assert_not_called()
+                self.assertEqual(archive.read_bytes(), b'previous')
+
+    def test_pack_accepts_public_urls_and_server_only_builds(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            entry = root / 'dist/server/entry.mjs'
+            entry.parent.mkdir(parents=True)
+            entry.touch()
+            archive = root / 'dist.tar.gz'
+            with patch.object(publish, 'ROOT', root), \
+                 patch.object(publish.subprocess, 'run', side_effect=lambda *a, **kw: archive.touch()) as tar:
+                publish.pack_dist(archive)
+                page = root / 'dist/client/sponsor/index.html'
+                page.parent.mkdir(parents=True)
+                page.write_text('赞助 https://aigate.live/sponsor', encoding='utf-8')
+                (page.parent / 'image.png').write_bytes(b'\xff\xfe')
+                publish.pack_dist(archive)
+                self.assertEqual(tar.call_count, 2)
+
+    def test_origin_probes_verify_aigate_tls_and_keep_legacy_and_shop_checks(self):
+        commands, _ = self.run_publish()
+        probes = [command for command in commands if 'curl ' in command]
+        for host, status in (('aigate.live', 200), ('ai.lovemoney.live', 308)):
+            for target in (f"-H 'Host: {host}' http://127.0.0.1/", f'--resolve {host}:443:127.0.0.1 https://{host}/'):
+                command, = [cmd for cmd in probes if f'{target})' in cmd]
+                self.assertNotRegex(command, r'(?:^|\s)(?:--insecure|-[a-zA-Z]*k[a-zA-Z]*)(?:\s|$)')
+                self.assertIn(f'test "$code" = {status}', command)
+        for path in ('shops', 'llm-gateway', 'official-price', 'model-leaderboard', 'guide'):
+            self.assertTrue(any(f'https://ai.lovemoney.live/{path}' in cmd and '%{size_download}' in cmd for cmd in probes))
+        for port in (8086, 8090, 8095):
+            self.assertTrue(any(f'http://127.0.0.1:{port}/' in cmd and 'test "$code" = 200' in cmd for cmd in probes))
+
+    def test_aigate_tls_failure_prevents_pruning_backups_and_reporting_success(self):
+        commands, sftp = self.run_publish('--resolve aigate.live:443:127.0.0.1')
+        self.assertEqual(sftp.removed, [])
+        self.assertNotIn('[done]', self.output)
+        self.assertTrue(commands[-1].startswith('rm -rf -- /tmp/ailovemoney-publish-'))
+
     def test_dist_install_removes_obsolete_pages_and_preserves_site_environment(self):
         tar = shutil.which('tar')
         if os.name == 'nt':

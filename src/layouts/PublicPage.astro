@@ -14,7 +14,8 @@ import { loadHomepageAnnouncement } from '../store.js';
 import { serializeJsonForHtml } from '../json-for-html.js';
 
 type Props = {
-  activeNav?: string;
+  activeNav?: 'home' | 'llm-gateway' | 'shops' | 'official-price' | 'model-leaderboard'
+    | 'guide' | 'tools' | 'partnership' | 'about' | 'sponsor';
   pageTitle: string;
   description: string;
   canonicalUrl: string;
@@ -192,7 +193,7 @@ function navClickAttrs(targetPage: string, name: string) {
         <li><a href={telegramGroupUrl} target="_blank" rel="noopener noreferrer" class={mobileMoreLinkClass}>{t.external.telegramGroup}</a></li>
         <li><span class={mobileMoreLinkClass} data-contact-url={xProfileUrl}>{t.external.xProfile}</span></li>
         <li><button type="button" class={mobileMoreLinkClass + ' w-full text-left'} data-copy-text={qqGroupNumber} title={t.external.copyQqGroup}>{t.external.qqGroup} · {qqGroupNumber}</button></li>
-        <li><a href={sponsorUrl} target="_blank" rel="noopener noreferrer" class={mobileMoreLinkClass}>{t.actions.supportAuthor}</a></li>
+        <li><a href={linkTo('/sponsor')} data-sponsor-fallback={sponsorUrl} aria-current={activeNav === 'sponsor' ? 'page' : undefined} class={mobileMoreLinkClass}>{t.actions.supportAuthor}</a></li>
       </ul>
     </details>
     <div class="mobile-nav-scroll min-w-0 w-0 flex-1 overflow-x-auto">
@@ -307,7 +308,8 @@ function navClickAttrs(targetPage: string, name: string) {
           <path d="M3.5 20c.6-3 2.5-4.5 5.5-4.5s4.9 1.5 5.5 4.5"></path>
         </svg>
       </button>
-      <a href={sponsorUrl} target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm h-9 min-h-9 shrink-0 whitespace-nowrap px-3 text-sm">
+      <a href={linkTo('/sponsor')} data-sponsor-fallback={sponsorUrl} aria-current={activeNav === 'sponsor' ? 'page' : undefined}
+        class:list={['btn btn-sm h-9 min-h-9 shrink-0 whitespace-nowrap px-3 text-sm', activeNav === 'sponsor' ? 'btn-primary' : 'btn-outline']}>
         {t.actions.sponsor}
       </a>
     </div>

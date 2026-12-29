@@ -1,0 +1,41 @@
+---
+/*
+文件说明: 渲染带语言前缀的赞助与支持页面。
+*/
+import PublicPage from '../../layouts/PublicPage.astro';
+import SponsorPage from '../../components/SponsorPage.astro';
+import { buildSeoContext } from '../../seo.js';
+import { publicSiteUrl } from '../../site.js';
+import { defaultLocale, supportedLocales } from '../../i18n/config.js';
+import { applyStaticLocaleLocals } from '../../static-locale.js';
+
+export const prerender = true;
+
+export function getStaticPaths() {
+  return supportedLocales
+    .filter(locale => locale !== defaultLocale)
+    .map(locale => ({
+      params: { locale },
+      props: { locale },
+    }));
+}
+
+const locale = Astro.props.locale;
+applyStaticLocaleLocals(Astro, locale, `/${locale}/sponsor`);
+
+const seo = buildSeoContext({
+  baseUrl: publicSiteUrl,
+  pathname: `/${locale}/sponsor`,
+  title: locale === 'en' ? 'Support & Sponsorship' : '赞助与支持',
+  description: locale === 'en'
+    ? 'Support the independent maintenance of AIGATE. Helping developers find reliable AI gateways and accounts.'
+    : '赞助与支持 AIGATE 独立维护。助力 AI 中转与卡网透明导航，少踩坑、少花冤枉钱。',
+  imagePath: '/og-cardnav.webp',
+  type: 'webpage',
+  locale,
+});
+---
+
+<PublicPage activeNav="sponsor" {...seo}>
+  <SponsorPage />
+</PublicPage>

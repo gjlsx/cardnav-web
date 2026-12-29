@@ -36,10 +36,26 @@ REMOTE_DIR = "/tmp/ailovemoney-publish"
 EXPORT_SCRIPT = ROOT / "scripts" / "export-mysql.ps1"
 
 
+def validate_dist_public_urls(dist_dir: Path) -> None:
+    """Reject local origins baked into prerendered pages and discovery files."""
+    client = dist_dir / "client"
+    if not client.exists():
+        return
+    local_url = re.compile(r"http://(?:127\.0\.0\.1|localhost)", re.IGNORECASE)
+    for path in client.rglob("*"):
+        name = path.name.lower()
+        if not (name in {"robots.txt", "llms.txt"} or name.endswith(".html")
+                or (name.startswith("sitemap") and name.endswith(".xml"))):
+            continue
+        if path.is_file() and local_url.search(path.read_text(encoding="utf-8")):
+            raise ValueError(f"Local URL in {path.relative_to(dist_dir)}; rebuild with PUBLIC_SITE_URL=https://aigate.live")
+
+
 def pack_dist(dest: Path) -> None:
     entry = ROOT / "dist" / "server" / "entry.mjs"
     if not entry.exists():
         raise SystemExit("local dist/server/entry.mjs missing; run pnpm run build first")
+    validate_dist_public_urls(ROOT / "dist")
     if dest.exists():
         dest.unlink()
     subprocess.run(["tar", "-czf", str(dest), "dist"], cwd=ROOT, check=True)
@@ -115,6 +131,14 @@ def connect_with_retry():
     raise last_error
 
 
+def probe_origin(session: Session, label: str, target: str, expected: int, timeout: int = 10) -> None:
+    # Do not follow redirects, use a proxy, or inherit insecure options from .curlrc.
+    session.run(
+        f"code=$(curl -q -sS --noproxy '*' -o /dev/null -w '%{{http_code}}' --max-time {timeout} {target}) "
+        f'&& echo "{label} $code" && test "$code" = {expected}'
+    )
+
+
 def main() -> int:
     stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
     site_backup = f"{BACKUP_DIR}/ai.lovemoney.live-{stamp}.tar.gz"
@@ -170,16 +194,19 @@ def main() -> int:
             session.run("ss -lntp | grep -E ':80|:443|:3101|:8086|:8090|:8095' || true")
             session.run("ps aux | grep -E 'collection|collect.py|crawlee' | grep -v grep || echo no_collector")
             session.run("systemctl list-timers --all | grep -Ei 'collect|crawlee' || echo no_collect_timer")
-            session.run("curl -sS -o /dev/null -w 'http80 %{http_code}\\n' --max-time 10 -H 'Host: ai.lovemoney.live' http://127.0.0.1/")
-            session.run("curl -skS -o /dev/null -w 'https443 %{http_code}\\n' --max-time 10 --resolve ai.lovemoney.live:443:127.0.0.1 https://ai.lovemoney.live/")
-            for path in ("/", "/shops", "/llm-gateway", "/official-price", "/model-leaderboard", "/guide"):
+            probe_origin(session, "aigate_http80", "-H 'Host: aigate.live' http://127.0.0.1/", 200)
+            probe_origin(session, "aigate_https443", "--resolve aigate.live:443:127.0.0.1 https://aigate.live/", 200)
+            probe_origin(session, "http80", "-H 'Host: ai.lovemoney.live' http://127.0.0.1/", 308)
+            probe_origin(session, "https443", "--resolve ai.lovemoney.live:443:127.0.0.1 https://ai.lovemoney.live/", 308)
+            # Keep per-path diagnostics: standalone may serve prerendered files before middleware.
+            for path in ("/shops", "/llm-gateway", "/official-price", "/model-leaderboard", "/guide"):
                 session.run(
-                    f"curl -skS -o /dev/null -w '{path} %{{http_code}} %{{size_download}}\\n' --max-time 20 "
+                    f"curl -q -sS --noproxy '*' -o /dev/null -w '{path} %{{http_code}} %{{size_download}}\\n' --max-time 20 "
                     f"--resolve ai.lovemoney.live:443:127.0.0.1 https://ai.lovemoney.live{path}"
                 )
-            session.run("curl -sS -o /dev/null -w 'shop_8086 %{http_code}\\n' --max-time 8 -H 'Host: dtch.yg2022.top' http://127.0.0.1:8086/shop/")
-            session.run("curl -sS -o /dev/null -w 'mobile_8090 %{http_code}\\n' --max-time 8 -H 'Host: dtch.yg2022.top' http://127.0.0.1:8090/mobile/")
-            session.run("curl -sS -o /dev/null -w 'admin_8095 %{http_code}\\n' --max-time 8 -H 'Host: dtch.yg2022.top' http://127.0.0.1:8095/admin/")
+            for port, path in ((8086, "shop"), (8090, "mobile"), (8095, "admin")):
+                probe_origin(session, f"{path}_{port}",
+                             f"-H 'Host: dtch.yg2022.top' http://127.0.0.1:{port}/{path}/", 200, 8)
             prune_backups(client)
         finally:
             failed = sys.exc_info()[0] is not None

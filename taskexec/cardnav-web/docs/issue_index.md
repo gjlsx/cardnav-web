@@ -17,4 +17,4 @@
 | ISSUE-013 | P1 | done | Remove obsolete build pages; archive regression and production release verified | docs/issues/ISSUE-013.md |
 | ISSUE-014 | P1 | done | Correct CardNav grouped price columns; approved local refresh and server public-data sync verified | docs/issues/ISSUE-014.md |
 | ISSUE-016 | P1 | done | CardNav detail cell noise, version dot matching and unpriced-row overwrite fixed; 298 sites / 10,682 quotes published December 30 | docs/issues/ISSUE-016.md |
-| ISSUE-017 | P1 | open | /api/shop-products.json serves stale Aug 28 shop-products-packed (8 rows) on /shops client-side sort | docs/issues/ISSUE-017.md |
+| ISSUE-017 | P1 | done | /api/shop-products.json aligned with loadShopProductsData SSR source; deployed and verified December 30 | docs/issues/ISSUE-017.md |

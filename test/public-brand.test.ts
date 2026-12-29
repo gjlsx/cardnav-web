@@ -57,6 +57,21 @@ test('shared page shell renders the published announcement with a QQ copy entry'
   assert.match(publicPageSource, /announcement\.message/);
 });
 
+test('both sponsor navigation entries open localized pages with a single SEO suffix', () => {
+  assert.equal(publicPageSource.match(/href=\{linkTo\('\/sponsor'\)\}/g)?.length, 2);
+  for (const page of ['src/pages/sponsor.astro', 'src/pages/[locale]/sponsor.astro']) {
+    const source = readSource(page);
+    assert.match(source, /export const prerender = true/);
+    assert.match(source, /activeNav="sponsor"/);
+    assert.match(source, /buildSeoContext\(\{/);
+    assert.doesNotMatch(source, /title:.*(?:AIGATE|AI LoveMoney)/i);
+  }
+  const sponsor = readSource('src/components/SponsorPage.astro');
+  assert.match(sponsor, /href=\{sponsorUrl\}/);
+  assert.match(sponsor, /linkTo\('\/partnership'\)/);
+  assert.doesNotMatch(sponsor, /(?:249|27|170|20)\+|99\.9%|100%|ai\.lovemoney\.live|127\.0\.0\.1|localhost|set:html|innerHTML/);
+});
+
 test('support panel is a Stripe-only support action and the logo is the local future mark', () => {
   assert.match(supportSource, /href=\{sponsorUrl\}/);
   assert.match(supportSource, /target="_blank"/);

@@ -202,6 +202,69 @@ class CardNavGatewayParserTests(unittest.TestCase):
             "input_price": 2.5, "output_price": 15.0, "cache_input_price": 0.25, "cache_output_price": 3.125,
         }])
 
+    def test_eight_column_detail_ignores_ui_and_keeps_priced_channel(self) -> None:
+        html = """
+        <table><thead><tr><th>序号</th><th>模型<button>说明</button></th>
+          <th>分组<div popover><div>渠道<br>说明</div>仅供参考</div></th>
+          <th>单位<span role="tooltip">计费说明</span></th>
+          <th>输入价格</th><th>输出价格</th><th>缓存读取价格</th><th>缓存写入价格</th>
+        </tr></thead><tbody>
+          <tr><td>1</td><td><span class="mobile-row-sequence">1</span>
+            <button>claude-opus-5-6</button><span class="merchant-badge-label">推荐</span>
+            <button popovertarget="info">详情</button>
+            <div id="info" role="dialog"><div><img src="icon.svg">说明</div>更多说明</div></td>
+            <td>default</td><td>USD / 1M tokens<span aria-hidden="true">*</span></td>
+            <td>2.5<button aria-haspopup="dialog">?</button></td>
+            <td>15<button aria-expanded="false">展开</button></td><td>0.25</td><td>3.125</td></tr>
+          <tr><td>2</td><td>claude-opus-5.6</td><td>mixed</td><td>USD / composite</td>
+            <td>-</td><td>-</td><td>-</td><td>-</td></tr>
+          <tr><td>3</td><td><span class="mobile-row-sequence">3</span>MiniMax-M2.5</td>
+            <td>default</td><td>USD / 1M tokens</td><td>1</td><td>2</td><td>-</td><td>-</td></tr>
+        </tbody></table>
+        """
+        listing, = discover_gateway_listings(CARDNAV_LIST_HTML)
+        row = parse_cardnav_gateway_detail(
+            listing, html, allowed_models={"claude-opus-5.6", "minimax-m2.5"}, observed_at="2026-12-30T00:00:00Z",
+        )
+        self.assertEqual(row["metadata_json"]["models"], [{
+            "model_id": "claude-opus-5.6", "model_family": "Claude", "billing_unit": "USD / 1M tokens",
+            "input_price": 2.5, "output_price": 15.0, "cache_input_price": 0.25, "cache_output_price": 3.125,
+        }, {
+            "model_id": "minimax-m2.5", "model_family": "MiniMax", "billing_unit": "USD / 1M tokens",
+            "input_price": 1.0, "output_price": 2.0, "cache_input_price": None, "cache_output_price": None,
+        }])
+
+    def test_model_version_fallback_requires_full_catalog_match_and_prefers_exact_id(self) -> None:
+        listing, = discover_gateway_listings(CARDNAV_LIST_HTML)
+        for label, allowed, expected in (
+            ("model-1-2", {"model-1-2", "model-1.2"}, ["model-1-2"]),
+            ("model-1-2-3", {"model-1.2.3"}, ["model-1.2.3"]),
+            ("claude-opus-5-6-20261201", {"claude-opus-5.6"}, []),
+            ("other-5-6", {"claude-opus-5.6"}, []),
+        ):
+            with self.subTest(label=label):
+                html = CARDNAV_DETAIL_HTML.replace("GPT  5.6   Luna", label)
+                row = parse_cardnav_gateway_detail(
+                    listing, html, allowed_models=allowed, observed_at="2026-12-30T00:00:00Z",
+                )
+                self.assertEqual([model["model_id"] for model in row["metadata_json"]["models"]], expected)
+
+    def test_unpriced_rows_cannot_replace_zero_cache_price_or_add_coverage(self) -> None:
+        html = """<table>
+          <tr><td>1</td><td>GPT 5.6 Luna</td><td>USD / 1M tokens</td><td>-</td><td>-</td><td>-</td><td>0</td></tr>
+          <tr><td>2</td><td>GPT 5.6 Luna</td><td>USD / composite</td><td>-</td><td>-</td><td>-</td><td>-</td></tr>
+          <tr><td>3</td><td>Claude Sonnet 4.6</td><td>USD / composite</td><td>-</td><td>-</td><td>-</td><td>-</td></tr>
+        </table>"""
+        listing, = discover_gateway_listings(CARDNAV_LIST_HTML)
+        row = parse_cardnav_gateway_detail(
+            listing, html, allowed_models=parse_priceai_standard_models(PRICEAI_MODELS_HTML),
+            observed_at="2026-12-30T00:00:00Z",
+        )
+        self.assertEqual(row["metadata_json"]["models"], [{
+            "model_id": "gpt-5.6-luna", "model_family": "GPT", "billing_unit": "USD / 1M tokens",
+            "input_price": None, "output_price": None, "cache_input_price": None, "cache_output_price": 0.0,
+        }])
+
     def test_capture_builder_keeps_catalog_raw_but_only_detail_rows_publishable(self) -> None:
         captures = build_cardnav_captures(
             get_source("priceai-transit-models"),

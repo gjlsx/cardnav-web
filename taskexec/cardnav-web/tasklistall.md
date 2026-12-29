@@ -16,3 +16,4 @@
 | tasklist09122137.md | 2609122137 | wind | archived | docs/backuptask/ | AIGATE M1 中转站自然榜与赞助展示可信隔离；5/5 本机完成，未部署 |
 | tasklist10050042.md | 2610050042 | wind | archived | docs/backuptask/ | AIGATE 单次批准来源刷新、raw 留本机、公开数据与当前构建发布；9/9 闭环，配置/恢复缺口另记 issue |
 | tasklist12220740.md | 2612220740 | architect | archived | docs/backuptask/ | CardNav 改版兼容与 PriceAI 同域一层详情采集升级（标准 AI 工作流，2/2 完成） |
+| tasklist12300256.md | 2612300256 | architect | archived | docs/backuptask/ | ISSUE-016 CardNav 详情解析修复、赞助页/SEO 合入与 ISSUE-009 发布门禁（标准 AI 工作流，2/2 完成） |

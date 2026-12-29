@@ -1,0 +1,217 @@
+---
+/* 赞助支持页：档位、维护用途、权益对比与常见问题。 */
+import { qqGroupNumber, sponsorUrl } from '../site.js';
+
+const isEn = Astro.locals.locale === 'en';
+const linkTo = Astro.locals.localizePath;
+const text = isEn ? {
+  badge: 'Independent · Open about sponsorship',
+  intro: 'Support ',
+  description: 'AIGATE helps you compare AI gateway and storefront prices. Your support helps keep the site running, check published prices and improve the comparison tools.',
+  billing: 'Show suggested contributions',
+  regular: 'One-time / Monthly',
+  yearly: 'Yearly',
+  note: 'These amounts are suggestions. Check the amount, currency and billing period on Stripe before paying. Business terms are agreed separately.',
+  ribbon: 'Yearly support',
+  coffee: {
+    name: 'A Cup of Coffee',
+    description: 'A simple way to say thanks if a comparison saved you time.',
+    benefits: ['Help cover hosting costs', 'Support price checks', 'Request a public thank-you or stay anonymous'],
+    cta: 'Sponsor a Coffee',
+  },
+  core: {
+    name: 'Yearly Core Fan',
+    description: 'Support ongoing work on the tools you use throughout the year.',
+    benefits: ['Help maintain the comparison tools', 'Suggest gateways to cover', 'Share feedback on upcoming features'],
+    cta: 'Support AIGATE',
+  },
+  business: {
+    name: 'Business Partner',
+    description: 'For AI gateways, storefronts and developer tools interested in a public partnership.',
+    benefits: ['Discuss a labeled partner placement', 'Submit brand artwork for review', 'Keep paid placements separate from organic rankings'],
+    cta: 'Discuss a Partnership',
+  },
+  uses: [['Hosting', 'Servers and bandwidth'], ['Data', 'Price and source checks'], ['Testing', 'API and page checks'], ['Tools', 'Development and maintenance']],
+  tableTitle: 'Compare sponsorship options',
+  tableHeaders: ['Benefit', 'Coffee', 'Core Fan', 'Partner'],
+  tableRows: [
+    ['Recognition', 'By request', 'By request', 'By agreement'],
+    ['Feature feedback', 'Community', 'Community', 'Partner contact'],
+    ['Brand placement', '—', '—', 'Subject to review'],
+    ['Influence on organic rankings', 'None', 'None', 'None'],
+  ],
+  faqTitle: 'Frequently asked questions',
+  faqs: [
+    ['Where do the funds go?', 'Contributions help cover hosting, database maintenance, checks on public price information and development of comparison tools.'],
+    ['How can I pay or request a thank-you?', `The personal support links open Stripe. Check the available payment methods there. To ask about recognition, contact us in the QQ group (${qqGroupNumber}) with the name you want displayed.`],
+    ['Does AIGATE sell AI accounts or credits?', 'No. AIGATE is a price comparison and navigation site. Sponsorship is voluntary and does not purchase a third-party service.'],
+    ['How do business partnerships work?', 'Review the partnership page and contact us to discuss a placement. Commercial placements are labeled and do not change organic rankings.'],
+  ],
+} : {
+  badge: '独立维护 · 公开标注商业合作',
+  intro: '支持 ',
+  description: 'AIGATE 帮你比较 AI 中转站和卡网的公开报价。你的支持能帮我们维持网站运行、核对价格信息，继续改进比价工具。',
+  billing: '查看建议赞助金额',
+  regular: '单次打赏 / 月度',
+  yearly: '年度支持',
+  note: '以下金额仅供参考。付款前请在 Stripe 确认金额、币种和扣款周期。商业合作以双方确认的方案为准。',
+  ribbon: '年度支持',
+  coffee: {
+    name: '一杯咖啡',
+    description: '如果一次比价帮你节省了时间，可以请站长喝杯咖啡。',
+    benefits: ['分担服务器费用', '支持公开价格核对', '可申请署名致谢，也可匿名支持'],
+    cta: '赞助一杯咖啡',
+  },
+  core: {
+    name: '年度铁粉',
+    description: '如果你经常使用 AIGATE，可以支持比价工具的长期维护。',
+    benefits: ['支持比价功能持续维护', '建议希望收录的中转平台', '参与新功能讨论与反馈'],
+    cta: '支持 AIGATE',
+  },
+  business: {
+    name: '品牌与商业伙伴',
+    description: '面向希望公开展示品牌的 AI 平台、中转站、卡网商家与工具开发者。',
+    benefits: ['洽谈带有合作标识的展示位置', '提交品牌素材供审核', '商业展示与自然排名分开'],
+    cta: '联系商务合作',
+  },
+  uses: [['站点运行', '服务器与带宽'], ['数据维护', '核对报价与来源'], ['功能测试', '接口与页面检查'], ['工具开发', '比价功能改进与维护']],
+  tableTitle: '赞助权益对比',
+  tableHeaders: ['权益项', '一杯咖啡', '年度铁粉', '商业伙伴'],
+  tableRows: [
+    ['署名致谢', '按意愿申请', '按意愿申请', '按约定展示'],
+    ['功能反馈', '社群交流', '社群交流', '合作对接'],
+    ['品牌展示', '—', '—', '需审核'],
+    ['影响自然排名', '否', '否', '否'],
+  ],
+  faqTitle: '常见问题解答',
+  faqs: [
+    ['赞助的费用主要用于哪些地方？', '赞助可以分担服务器与数据库维护费用，支持公开报价核对和比价工具开发。'],
+    ['支持哪些支付方式？如何申请署名致谢？', `个人赞助按钮会打开 Stripe，支付方式以结算页显示为准。如希望署名致谢，可通过 QQ 群（${qqGroupNumber}）联系站长，提供希望展示的昵称。`],
+    ['AIGATE 是否直接销售 AI 账号或提供代充？', '不销售，也不提供代充。AIGATE 是比价与导航网站，赞助属于自愿支持，不代表购买任何第三方服务。'],
+    ['如何申请商业合作？', '请先查看商务合作页，再联系我们洽谈展示方案。商业合作会明确标注，不改变自然排名。'],
+  ],
+};
+
+const year = isEn ? '/ year' : '/ 年';
+const tiers = [
+  { ...text.coffee, kind: 'coffee', price: '9.9', period: isEn ? '/ one-off' : '/ 次起', annual: '88' },
+  { ...text.core, kind: 'core', price: '68', period: year, annual: '68' },
+  { ...text.business, kind: 'business', price: '299', period: isEn ? '/ month' : '/ 月起', annual: '2999' },
+];
+---
+
+<div class="sponsor-page site-main-width flex min-w-0 flex-col gap-10 py-4 md:py-8">
+  <section class="mx-auto max-w-2xl text-center">
+    <div class="inline-flex rounded-full border border-primary/20 bg-primary/10 px-3.5 py-1 text-xs font-semibold text-primary">
+      {text.badge}
+    </div>
+    <h1 class="mt-4 text-3xl font-extrabold tracking-tight text-base-content md:text-5xl">
+      {text.intro}<span class="text-primary">AIGATE</span>
+    </h1>
+    <p class="mt-4 text-sm leading-relaxed text-base-content/75 md:text-base">{text.description}</p>
+    <fieldset class="mx-auto mt-7 flex w-fit rounded-full border border-base-300 bg-base-100 p-1 shadow-sm">
+      <legend class="sr-only">{text.billing}</legend>
+      {[text.regular, text.yearly].map((label, index) => (
+        <label class="cursor-pointer">
+          <input type="radio" class="peer sr-only" id={index ? 'sponsorBtnYearly' : 'sponsorBtnMonthly'}
+            name="sponsor-cycle" value={index ? 'yearly' : 'regular'} checked={index === 0} />
+          <span class="block rounded-full px-4 py-1.5 text-xs font-semibold peer-checked:bg-primary peer-checked:text-primary-content peer-focus-visible:outline-2">
+            {label}
+          </span>
+        </label>
+      ))}
+    </fieldset>
+    <p class="mt-3 text-xs leading-relaxed text-base-content/70">{text.note}</p>
+  </section>
+
+  <section class="grid grid-cols-1 gap-6 md:grid-cols-3 md:items-stretch">
+    {tiers.map(tier => (
+      <div class:list={['card relative min-w-0 bg-base-100 transition hover:-translate-y-1 hover:shadow-md',
+        tier.kind === 'core' ? 'border-2 border-primary shadow-md' : 'border border-base-300 shadow-sm']}>
+        {tier.kind === 'core' && (
+          <span class="badge badge-primary absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap px-3 text-xs font-bold">
+            {text.ribbon}
+          </span>
+        )}
+        <div class="card-body flex flex-col justify-between p-6">
+          <div>
+            <h2 class="text-lg font-bold text-base-content">{tier.name}</h2>
+            <p class="mt-1 min-h-9 text-sm leading-relaxed text-base-content/70">{tier.description}</p>
+            <div class="my-5 border-b border-base-200 pb-5 text-4xl font-extrabold tabular-nums">
+              <span class="text-xl font-semibold text-base-content/60">¥ </span>
+              <span class="regular-price">{tier.price} <span class="text-sm font-medium text-base-content/70">{tier.period}</span></span>
+              <span class="annual-price">{tier.annual} <span class="text-sm font-medium text-base-content/70">{year}</span></span>
+            </div>
+            <ul class="space-y-3 text-sm leading-5 text-base-content/80">
+              {tier.benefits.map(benefit => (
+                <li class="flex items-start gap-2"><span aria-hidden="true" class="font-bold text-primary">✓</span>{benefit}</li>
+              ))}
+            </ul>
+          </div>
+          <div class="mt-6">
+            {tier.kind === 'business' ? (
+              <a href={linkTo('/partnership')} class="btn btn-outline btn-block text-sm">{tier.cta}</a>
+            ) : (
+              <a href={sponsorUrl} target="_blank" rel="noopener noreferrer"
+                class:list={['btn btn-block text-sm', tier.kind === 'core' ? 'btn-primary' : 'btn-outline']}>{tier.cta}</a>
+            )}
+          </div>
+        </div>
+      </div>
+    ))}
+  </section>
+
+  <dl class="grid grid-cols-2 gap-4 rounded-2xl border border-base-300 bg-base-100 p-6 text-center shadow-xs md:grid-cols-4 md:p-8">
+    {text.uses.map(([label, detail]) => (
+      <div>
+        <dt class="text-lg font-bold text-primary md:text-xl">{label}</dt>
+        <dd class="mt-1 text-xs font-semibold text-base-content/70">{detail}</dd>
+      </div>
+    ))}
+  </dl>
+
+  <section class="min-w-0 overflow-hidden rounded-2xl border border-base-300 bg-base-100 shadow-sm">
+    <h2 class="border-b border-base-300 px-6 py-4 text-base font-bold">{text.tableTitle}</h2>
+    <div class="overflow-x-auto">
+      <table class="table table-sm w-full text-center md:table-md">
+        <thead>
+          <tr class="bg-base-200/50 text-xs text-base-content/70">
+            {text.tableHeaders.map(header => <th scope="col" class="py-3.5 first:text-left">{header}</th>)}
+          </tr>
+        </thead>
+        <tbody class="text-xs md:text-sm">
+          {text.tableRows.map(([label, ...values]) => (
+            <tr class="border-b border-base-200 last:border-none hover:bg-base-200/30">
+              <th scope="row" class="py-3.5 text-left font-semibold">{label}</th>
+              {values.map(value => <td class="py-3.5 font-medium">{value}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="mx-auto w-full max-w-3xl">
+    <h2 class="mb-6 text-center text-xl font-bold md:text-2xl">{text.faqTitle}</h2>
+    <div class="space-y-3">
+      {text.faqs.map(([question, answer]) => (
+        <details class="group rounded-xl border border-base-300 bg-base-100 transition hover:border-primary/30">
+          <summary class="flex cursor-pointer items-center justify-between gap-3 p-4 text-sm font-bold">
+            {question}<span aria-hidden="true" class="text-base transition-transform group-open:rotate-45">+</span>
+          </summary>
+          <div class="px-4 pb-4 pt-1 text-sm leading-relaxed text-base-content/75">{answer}</div>
+        </details>
+      ))}
+    </div>
+  </section>
+</div>
+
+<style>
+  .annual-price,
+  .sponsor-page:has(#sponsorBtnYearly:checked) .regular-price {
+    display: none;
+  }
+  .sponsor-page:has(#sponsorBtnYearly:checked) .annual-price {
+    display: inline;
+  }
+</style>

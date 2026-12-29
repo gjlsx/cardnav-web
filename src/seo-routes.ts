@@ -99,6 +99,12 @@ export function getStaticPublicSeoRoutes(locale: Locale = defaultLocale): Public
       changefreq: 'monthly',
     },
     {
+      pathname: routePath('/sponsor', locale),
+      title: messages.actions.sponsor,
+      description: messages.sponsorSupport.description,
+      changefreq: 'monthly',
+    },
+    {
       pathname: routePath('/about', locale),
       title: aboutContent.title,
       description: aboutContent.description,

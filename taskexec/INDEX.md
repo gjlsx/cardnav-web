@@ -12,6 +12,7 @@
 
 | Scope | Tasklist | Title | Status | MergeSHA | Tag | Delivery |
 |---|---|---|---|---|---|---|
+| `cardnav-web` | [tasklist01010616.md](cardnav-web/docs/backuptask/tasklist01010616.md) | architect: 移除发布脚本中的已停用 LikeShop 8086/8090/8095 探测并同步部署验收规则（1/1 完成） | archived | `a771ee7bc28e0bb9cf32cb81a52849c426e7f366` | — | [delivery-tasklist01010616.md](cardnav-web/docs/qa/delivery-tasklist01010616.md) |
 | `cardnav-web` | [tasklist12300430.md](cardnav-web/docs/backuptask/tasklist12300430.md) | architect: ISSUE-017 /api/shop-products.json 同源修复与 /llm-gateway 北京时间显示统一（1/1 完成） | archived | `aab8120b49f12abe7d12d43cf1c0db4ecde572bb` | — | [delivery-tasklist12300430.md](cardnav-web/docs/qa/delivery-tasklist12300430.md) |
 | `cardnav-web` | [tasklist12300256.md](cardnav-web/docs/backuptask/tasklist12300256.md) | architect: ISSUE-016 CardNav 详情解析修复、赞助页/SEO 合入与 ISSUE-009 发布门禁（2/2 完成） | archived | `d2d5e59bfda69f96b37f204ca9e51877df04e7c3` | — | [delivery-tasklist12300256.md](cardnav-web/docs/qa/delivery-tasklist12300256.md) |
 | `cardnav-web` | [tasklist12220740.md](cardnav-web/docs/backuptask/tasklist12220740.md) | architect: CardNav 改版兼容与 PriceAI 同域一层详情采集升级（2/2 完成） | archived | `b880777ad752130e67ee775cf0db0b78f4ea9124` | — | [delivery-tasklist12220740.md](cardnav-web/docs/qa/delivery-tasklist12220740.md) |

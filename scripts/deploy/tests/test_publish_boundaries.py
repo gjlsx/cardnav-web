@@ -174,7 +174,7 @@ class PublishTests(unittest.TestCase):
                 publish.pack_dist(archive)
                 self.assertEqual(tar.call_count, 2)
 
-    def test_origin_probes_verify_aigate_tls_and_keep_legacy_and_shop_checks(self):
+    def test_origin_probes_verify_aigate_tls_and_legacy_redirects_without_likeshop(self):
         commands, _ = self.run_publish()
         probes = [command for command in commands if 'curl ' in command]
         for host, status in (('aigate.live', 200), ('ai.lovemoney.live', 308)):
@@ -184,8 +184,10 @@ class PublishTests(unittest.TestCase):
                 self.assertIn(f'test "$code" = {status}', command)
         for path in ('shops', 'llm-gateway', 'official-price', 'model-leaderboard', 'guide'):
             self.assertTrue(any(f'https://ai.lovemoney.live/{path}' in cmd and '%{size_download}' in cmd for cmd in probes))
-        for port in (8086, 8090, 8095):
-            self.assertTrue(any(f'http://127.0.0.1:{port}/' in cmd and 'test "$code" = 200' in cmd for cmd in probes))
+        for token in ('8086', '8090', '8095', 'dtch.yg2022.top'):
+            self.assertFalse(any(token in command for command in commands), token)
+        listeners = [command for command in commands if command.startswith('ss -lntp')]
+        self.assertEqual(listeners, ["ss -lntp | grep -E ':80|:443|:3101' || true"])
 
     def test_aigate_tls_failure_prevents_pruning_backups_and_reporting_success(self):
         commands, sftp = self.run_publish('--resolve aigate.live:443:127.0.0.1')

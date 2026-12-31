@@ -1,6 +1,6 @@
 """Standard publish: pack dist and merged public tables, backup origin, import, restart.
 
-Does not upload .env and does not touch LikeShop 8086/8090/8095.
+Does not upload .env and does not change unrelated leftover configuration on the same host.
 Credentials are read from local secure files documented in howtorunvpsnew.md.
 
 Usage from repo root after pnpm test / typecheck / build:
@@ -191,7 +191,7 @@ def main() -> int:
             )
             session.run(f"chown -R www-data:www-data {WEB_ROOT}")
             session.run("systemctl restart ai-lovemoney; sleep 2; systemctl is-active apache2 ai-lovemoney")
-            session.run("ss -lntp | grep -E ':80|:443|:3101|:8086|:8090|:8095' || true")
+            session.run("ss -lntp | grep -E ':80|:443|:3101' || true")
             session.run("ps aux | grep -E 'collection|collect.py|crawlee' | grep -v grep || echo no_collector")
             session.run("systemctl list-timers --all | grep -Ei 'collect|crawlee' || echo no_collect_timer")
             probe_origin(session, "aigate_http80", "-H 'Host: aigate.live' http://127.0.0.1/", 200)
@@ -204,9 +204,6 @@ def main() -> int:
                     f"curl -q -sS --noproxy '*' -o /dev/null -w '{path} %{{http_code}} %{{size_download}}\\n' --max-time 20 "
                     f"--resolve ai.lovemoney.live:443:127.0.0.1 https://ai.lovemoney.live{path}"
                 )
-            for port, path in ((8086, "shop"), (8090, "mobile"), (8095, "admin")):
-                probe_origin(session, f"{path}_{port}",
-                             f"-H 'Host: dtch.yg2022.top' http://127.0.0.1:{port}/{path}/", 200, 8)
             prune_backups(client)
         finally:
             failed = sys.exc_info()[0] is not None

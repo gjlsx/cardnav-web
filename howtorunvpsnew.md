@@ -4,7 +4,7 @@
 
 当前目标：独立站 `aigate.live`，旧 `ai.lovemoney.live` 保留兼容跳转。
 
-> **LikeShop 停用说明（2027-01-01 用户确认）**：同机原 LikeShop 站点（`dtch.yg2022.top`，端口 `8086` / `8090` / `8095`）已停用且不再安装或维护。以后在服务器检查、数据更新、发布或巡检中看到 `8086 / 8090 / 8095` 未监听或不可访问**无需再管，也不再作为验收项或阻塞项**（仍保持不主动改动遗留无关配置即可）。注：当前仓库内 `scripts/deploy/publish_ai_lovemoney.py` 仍残留旧的 8086/8090/8095 探测逻辑，下次需要走完整代码发布脚本前须先单独更新脚本移除该探测。
+> **LikeShop 停用说明（2027-01-01 用户确认）**：同机原 LikeShop 站点（`dtch.yg2022.top`，端口 `8086` / `8090` / `8095`）已停用且不再安装或维护。以后在服务器检查、数据更新、发布或巡检中看到 `8086 / 8090 / 8095` 未监听或不可访问**无需再管，也不再作为验收项或阻塞项**（仍保持不主动改动遗留无关配置即可）。`scripts/deploy/publish_ai_lovemoney.py` 已同步移除 8086/8090/8095 探测。
 本文是本项目日常发布入口，不是 LikeShop 文档副本。
 
 ## 0. 固定要求
@@ -127,7 +127,7 @@ python scripts/deploy/publish_ai_lovemoney.py
 | 备份 | 站点 `ai.lovemoney.live-<timestamp>.tar.gz`；导入前再 `mysqldump` 远程库并 gzip 为 `ailovemoney-<timestamp>.sql.gz`；两类备份各只保留最新一份（见 §4.1） |
 | 数据库 | `scripts/export-mysql.ps1 -Scope public-runtime` 导出白名单表，服务器 `mysql ... ailovemoney < dump` 直接导入；白名单外服务器表不覆盖 |
 | 重启 | 只 `systemctl restart ai-lovemoney` |
-| 验证 | origin 80/443 Host 头、无采集进程/timer、`public_snapshot_entries` / `gateway_sites` 计数（注：LikeShop 8086/8090/8095 已于 2027-01-01 停用，后续不再作为验收项；现有 `publish_ai_lovemoney.py` 仍含该旧探测，走完整发布脚本前需先移除） |
+| 验证 | origin 80/443 Host 头（`aigate.live` 200、`ai.lovemoney.live` 308）、无采集进程/timer、`public_snapshot_entries` / `gateway_sites` 计数（原 LikeShop 8086/8090/8095 已于 2027-01-01 停用，探测已移除） |
 | 禁止 | 改 LikeShop vhost、覆盖远程 `.env`、在生产跑采集器、把 dump 提交进 git |
 
 控制台「发布」二次确认短语 `CONFIRM PUBLISH AI.LOVEMONEY.LIVE` 也调用同一脚本。

@@ -18,4 +18,4 @@
 | tasklist12220740.md | 2612220740 | architect | archived | docs/backuptask/ | CardNav 改版兼容与 PriceAI 同域一层详情采集升级（标准 AI 工作流，2/2 完成） |
 | tasklist12300256.md | 2612300256 | architect | archived | docs/backuptask/ | ISSUE-016 CardNav 详情解析修复、赞助页/SEO 合入与 ISSUE-009 发布门禁（标准 AI 工作流，2/2 完成） |
 | tasklist12300430.md | 2612300430 | architect | archived | docs/backuptask/ | ISSUE-017 /api/shop-products.json 同源修复与 /llm-gateway 北京时间显示统一（标准 AI 工作流，1/1 完成） |
-| tasklist01010616.md | 2701010616 | architect | active | ./ | 移除发布脚本中的已停用 LikeShop 8086/8090/8095 探测并同步部署验收规则（标准 AI 工作流） |
+| tasklist01010616.md | 2701010616 | architect | archived | docs/backuptask/ | 移除发布脚本中的已停用 LikeShop 8086/8090/8095 探测并同步部署验收规则（标准 AI 工作流，1/1 完成） |

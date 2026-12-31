@@ -1,9 +1,9 @@
 ---
 scope: cardnav-web
-updated_at: 2026-12-30 05:05 Asia/Hong_Kong
+updated_at: 2027-01-01 01:36 Asia/Hong_Kong
 timezone: Asia/Hong_Kong
 tags: [aigate, roadmap, collection, deploy, taskexec]
-summary: December 30 releases completed tasklist12300256 (ISSUE-016 CardNav recovery 298 sites / 10,682 quotes, ISSUE-009 aigate.live ECDSA cert & zero-loopback dist, bilingual /sponsor) and tasklist12300430 (merge aab8120, deployed SHA 04b673f; closed ISSUE-017 by aligning /api/shop-products.json with loadShopProductsData SSR and unified /llm-gateway list/API/detail Beijing timestamps via browser-safe src/time-format.ts). Production has 705 gateways, 54 shops, 13,349 gateway prices, 1,774 shop products (1,501 aggregated in-stock), 37 official prices, and 11/11 snapshots; VPS origin and Cloudflare edge HIT verified via Step 5 ego-browser and pushed to origin/main.
+summary: January 1, 2027 data-only refresh completed via standard local raw -> explicit merge -> §4.0 12-table public-runtime VPS sync (4 batches imported: official-api 25, card-subscriptions 838, transit-api 30 / 1,379 quotes, cardnav-gateway-details 299 / 10,729 quotes; Hvoy still HTTP 404 retaining Nov 29 snapshot; 58 historical raw_completed untouched). Production (206.119.177.74, backup ailovemoney-20270101-012952.sql.gz, 0 conflicts, dist/.env unchanged) now has 714 gateways (674 local + 40 preserved), 54 shops (28 + 26 preserved), 13,601 gateway prices, 13,697 coverage rows, 2,084 shop products (1,712 aggregated in-stock), 37 official prices, and 11/11 byte-identical snapshots; live ego-browser verified. User confirmed co-hosted LikeShop (8086/8090/8095) is retired and no longer checked or maintained.
 ---
 
 # Current Status
@@ -40,8 +40,15 @@ summary: December 30 releases completed tasklist12300256 (ISSUE-016 CardNav reco
 - Exact approved sources feed existing raw tables; explicit local singleton/serial merge/import writes runtime tables and snapshots. All operational controls use catch.config; no arbitrary source URLs.
 - 当前运营节奏：每天一次，由本机 GUI 或同一 CLI 手动选择批准模块运行；核对 raw 结果后再显式执行对应 batch 的 merge/import。不得据此启用 `--loop`、计划任务、生产采集器或并行 worker。
 - Single-worker operation is a required constraint. The current worker guard is process-local, not proof of cross-process exclusion; do not launch simultaneous import commands. Default-off configuration does not block explicitly invoked CLI collection/import.
-- Production serves public data and does not run a collector/scheduler. LikeShop ports 8086/8090/8095 stay isolated. Public browser routes do not collect or write collection data.
+- Production serves public data and does not run a collector/scheduler. Co-hosted LikeShop (`dtch.yg2022.top`, ports `8086/8090/8095`) was retired by user confirmation on **2027-01-01** and is no longer checked or maintained (do not treat its stopped ports as a failure). Public browser routes do not collect or write collection data.
 - Source facts, upstream ranks, editorial judgment and sponsorship are distinct. Do not present upstream rank or initial score 50 as a newly verified AIGATE score.
+
+## Latest verified data refresh — 2027-01-01 (data-only sync + LikeShop retirement)
+
+- User-authorized data-only refresh through local raw → explicit merge → §4.0 12-table `public-runtime` VPS import (`howtorunvpsnew.md#9`). No production `dist` upload, service restart, `.env` edit, collector/timer, or `git push`. Deployment TEMP-table regression suite: **16/16 PASS**.
+- Explicitly imported four new verified batches: `batch-20261231164120-180524` (`priceai-official-api`, 25 valid / 13 priced), `batch-20261231164358-358264` (`priceai-card-subscriptions`, 69/69 pages, 838 valid in-stock CNY offers), `batch-20261231164534-458135` (`priceai-transit-api`, 30/30 sites, 1,379 standard model quotes), and `batch-20261231171743-828293` (`cardnav-gateway-details`, 443/443 pages, 299 valid sites / 10,729 standard model quotes; units and four-column prices spot-checked). All 58 pre-existing `raw_completed` batches stayed untouched. `hvoyai-awesome-ai-api` remained HTTP 404 (Nov 29 snapshot retained).
+- Production (`206.119.177.74`, backup `ailovemoney-20270101-012952.sql.gz` 18.2 MB gzip-verified and retained alongside Dec 30 site archive; temp staging removed): **0 conflicts**; **714 gateways** (674 local + 40 preserved submissions), **54 shops** (28 local + 26 preserved submissions), **13,601 gateway prices**, **13,697 coverage rows**, **2,084 shop products** (**1,712** aggregated in-stock via `/api/shop-products.json`), **37 official prices**, and **11/11 byte-identical snapshots**. All 13 excluded tables, remote `dist` hash (`d9992a38...`), and `.env` hash (`7796385f...`) are unchanged.
+- Live read-only `ego-browser` & default-URL HTTP probes on `https://aigate.live` PASS (`/`, `/llm-gateway` 674 & `2027-01-01 00:45:51`, detail `/llm-gateway/newapi-prorisehub-com`, `/shops` & `/api/shop-products.json` 1,712 & `2027-01-01 00:41:31`, `/official-price` `2027-01-01 00:41:15`, `/ranking-reference`, `/model-leaderboard`, `/guide`, `/en/llm-gateway`, old-domain 308 redirect, `/ru` 404, 390px zh/en 0 overflow). **LikeShop (`8086/8090/8095`) confirmed retired by user on 2027-01-01**; no longer checked. [Data refresh QA](../taskexec/cardnav-web/docs/qa/data-refresh-20270101.md).
 
 ## Latest verified full releases — 2026-12-30 (tasklist12300430 + tasklist12300256)
 
@@ -137,7 +144,7 @@ The following is historical repository evidence, not product tests rerun in the 
 
 后续“更新采集数据、更新服务器数据”统一按[标准更新流程](../howtorunvpsnew.md#9-标准更新流程)执行；README/采集 README 和 AGENTS 已接入同一入口。流程先区分数据更新与代码发布，提前检查包大小，分来源落 raw，只合并明确新批次，并在服务器写入前确认人工提交冲突。本轮完整发布见上方 12 月 30 日记录。
 
-12 月 30 日已完成 `tasklist12300256` 与 `tasklist12300430` 研发、生产发布、Step 5 核验与远端推送，正式关闭 **ISSUE-009**（`aigate.live` 独立证书、Apache vhost、生产 `.env` 与零回环地址 `dist`）、**ISSUE-016**（CardNav 全量恢复 298 站 / 10,682 条报价）和 **ISSUE-017**（`/api/shop-products.json` 与 `/shops` SSR 同源、补齐商品最新刷新时间并统一 `/llm-gateway` 北京时间展示），并上线中英 `/sponsor` 赞助页。Hvoy 登记的 `data.json` 仍 404（保留 11 月 29 日 1,061 条参考榜）。不要启动 worker 清空 58 个历史 `raw_completed` 队列；本机 `max_allowed_packet` 保持 64 MiB。
+2027-01-01 已完成全量数据刷新与 §4.0 线上数据同步（`714` 中转站 / `13,601` 报价 / `2,084` 卡网商品、`1,712` 在售聚合 / `11/11` 快照字节一致），并已按用户确认在文档中记录 **LikeShop（`8086/8090/8095`）已停用、后续无需再管**（注意：`scripts/deploy/publish_ai_lovemoney.py` 仍残留旧 8086/8090/8095 探测，下次走完整代码发布脚本前需先在代码任务中移除）。12 月 30 日已完成 `tasklist12300256` 与 `tasklist12300430` 研发与发布，关闭 **ISSUE-009**、**ISSUE-016** 与 **ISSUE-017**。Hvoy 登记的 `data.json` 仍 404（保留 11 月 29 日 1,061 条参考榜）。不要启动 worker 清空 58 个历史 `raw_completed` 队列；本机 `max_allowed_packet` 保持 64 MiB。
 
 后续优先在隔离环境查清 **ISSUE-010**（完整备份恢复字节差异），之后维护既有适配器和价格来源覆盖、补齐赞助/英文翻译验收；外部榜单继续只作来源参考。自测仍需用户提供并批准开源仓库、revision、数据使用、执行模型/服务商和费用上限；生产统计启用不进入本次后续范围，会话数不能冒充周唯一用户，北极星 unavailable。路线仍为 M0 最小计量/M1 核心信任→M3 可信比较→M5a 小范围商业交付，须按各自证据验收，不由本次数据发布代替。
 

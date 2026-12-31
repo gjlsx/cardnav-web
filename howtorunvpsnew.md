@@ -2,13 +2,15 @@
 
 标准流程整理：2026-10-27。以后“更新采集数据、更新服务器数据”从[第 9 节](#9-标准更新流程)开始，先确定仅更新数据还是同时发布代码。流程依据 10 月 5 日、11 日、27 日实际验收整理；最近一次为[数据更新 QA](taskexec/cardnav-web/docs/qa/issue014.md)，生产构建仍为 10 月 11 日版本。生产 canonical/新域源站 TLS 和完整备份恢复字节差异仍为独立后续问题。
 
-当前目标：独立站 `aigate.live`，旧 `ai.lovemoney.live` 保留兼容跳转；与 LikeShop 同机但目录/服务/端口隔离。
+当前目标：独立站 `aigate.live`，旧 `ai.lovemoney.live` 保留兼容跳转。
+
+> **LikeShop 停用说明（2027-01-01 用户确认）**：同机原 LikeShop 站点（`dtch.yg2022.top`，端口 `8086` / `8090` / `8095`）已停用且不再安装或维护。以后在服务器检查、数据更新、发布或巡检中看到 `8086 / 8090 / 8095` 未监听或不可访问**无需再管，也不再作为验收项或阻塞项**（仍保持不主动改动遗留无关配置即可）。注：当前仓库内 `scripts/deploy/publish_ai_lovemoney.py` 仍残留旧的 8086/8090/8095 探测逻辑，下次需要走完整代码发布脚本前须先单独更新脚本移除该探测。
 本文是本项目日常发布入口，不是 LikeShop 文档副本。
 
 ## 0. 固定要求
 
-1. 只发布 AIGATE；现有服务器目录和服务仍沿用 `ai.lovemoney.live` / `ai-lovemoney` 命名，不因品牌变更重命名。不要改 LikeShop 的 `8086` / `8090` / `8095` 虚拟主机或进程。
-2. Apache `*:80` 和 `*:443` 承接 AIGATE 与旧域兼容，不应再把“仅旧域返回 200”当验收标准。LikeShop 继续走独立端口。
+1. 只发布 AIGATE；现有服务器目录和服务仍沿用 `ai.lovemoney.live` / `ai-lovemoney` 命名，不因品牌变更重命名。同机原 LikeShop（`8086` / `8090` / `8095`）已于 2027-01-01 停用，不再维护或检查，也无需改动其遗留配置。
+2. Apache `*:80` 和 `*:443` 承接 AIGATE 与旧域兼容，不应再把“仅旧域返回 200”当验收标准。
 3. 应用是 Astro standalone Node，监听 `127.0.0.1:3101`，由 Apache 反代。
 4. 应用数据库只使用服务器本地 MySQL/MariaDB `ailovemoney`。远程管理只使用专用低权限账号和受限白名单；不要把本机密码、dump 或 `.env` 写入本仓库。
 5. 生产站只读展示。不要在 VPS 上运行 Python 采集器，不要安装采集计划任务。
@@ -31,7 +33,7 @@ docs/mysql-migration.md
   MySQL 导出/导入和服务器目录事实。
 
 D:\phpStudy\WWW\likeshop\howtorunvpsnew.md
-  同机 LikeShop 发布入口。本项目发布时只核对其 8086/8090/8095 仍可用，不执行其发布脚本。
+  历史同机 LikeShop 文档（LikeShop 已于 2027-01-01 停用，以后不再检查 8086/8090/8095，也不执行其发布脚本；仅本机凭据/远程 MySQL 密码仍沿用原受控配置文件）。
 ```
 
 ## 1. 连接信息
@@ -94,7 +96,7 @@ pnpm run build
 Apache: apache2，*:80 与 *:443 承接 AIGATE 新域及旧域跳转
 Node: systemd ai-lovemoney.service -> 127.0.0.1:3101
 数据库: 服务器本地 MariaDB/MySQL，库名 ailovemoney
-LikeShop 隔离: dtch.yg2022.top 的 8086/8090/8095 保持原状
+LikeShop 状态: dtch.yg2022.top（8086/8090/8095）已于 2027-01-01 停用，后续无需检查或维护
 ```
 
 不要把 systemd `ExecStart` 指到 `/usr/local/bin/node` 若该路径是 `/root/.hermes` 的符号链接：`www-data` 不能遍历 `/root`。使用 `/usr/bin/node`。
@@ -125,7 +127,7 @@ python scripts/deploy/publish_ai_lovemoney.py
 | 备份 | 站点 `ai.lovemoney.live-<timestamp>.tar.gz`；导入前再 `mysqldump` 远程库并 gzip 为 `ailovemoney-<timestamp>.sql.gz`；两类备份各只保留最新一份（见 §4.1） |
 | 数据库 | `scripts/export-mysql.ps1 -Scope public-runtime` 导出白名单表，服务器 `mysql ... ailovemoney < dump` 直接导入；白名单外服务器表不覆盖 |
 | 重启 | 只 `systemctl restart ai-lovemoney` |
-| 验证 | origin 80/443 Host 头、LikeShop 8086/8090/8095、无采集进程/timer、`public_snapshot_entries` / `gateway_sites` 计数 |
+| 验证 | origin 80/443 Host 头、无采集进程/timer、`public_snapshot_entries` / `gateway_sites` 计数（注：LikeShop 8086/8090/8095 已于 2027-01-01 停用，后续不再作为验收项；现有 `publish_ai_lovemoney.py` 仍含该旧探测，走完整发布脚本前需先移除） |
 | 禁止 | 改 LikeShop vhost、覆盖远程 `.env`、在生产跑采集器、把 dump 提交进 git |
 
 控制台「发布」二次确认短语 `CONFIRM PUBLISH AI.LOVEMONEY.LIVE` 也调用同一脚本。
@@ -181,7 +183,7 @@ pnpm run dev
    mysql --host=127.0.0.1 --port=3306 --user=root --default-character-set=utf8mb4 ailovemoney < /tmp/ailovemoney-data-refresh-<run-id>/public.sql
    ```
 
-5. 按 §9 验收数据、原有提交、非发布表、默认网址和 LikeShop；生产构建树哈希必须未变。公开动态读数从数据库读取，无需例行重启 Node；不要把重启当成清除 CDN 缓存的方法。
+5. 按 §9 验收数据、原有提交、非发布表、默认网址与本站服务（LikeShop 已于 2027-01-01 停用，无需再检查 8086/8090/8095）；生产构建树哈希必须未变。公开动态读数从数据库读取，无需例行重启 Node；不要把重启当成清除 CDN 缓存的方法。
 6. 成功后使用现有 `prune_backups(client)` 保留各类最新备份；数据更新不另造站点 archive，保留现有最近的站点备份。失败时先保留回滚材料，不能先清理备份。无论成功或失败，都在 `finally` 中删除**本次**上传 SQL、空暂存目录及本机 `$refreshSql`，关闭连接。不要按通配符删除其他任务文件。
 
 上述步骤不保证导入失败后的自动回滚；SQL 事务回滚、导入是否已经提交、是否需要恢复备份都要实际检查。完整备份恢复字节一致性仍见 ISSUE-010。只有整个验收链通过才记“服务器更新完成”。
@@ -207,14 +209,11 @@ pnpm run dev
 ```bash
 systemctl is-active apache2 ai-lovemoney
 apache2ctl -S
-ss -lntp | grep -E ':80|:443|:3101|:8086|:8090|:8095'
+ss -lntp | grep -E ':80|:443|:3101'
 curl -sI -H 'Host: ai.lovemoney.live' http://127.0.0.1/
 curl -skI -H 'Host: ai.lovemoney.live' https://127.0.0.1/
 curl -sI -H 'Host: aigate.live' http://127.0.0.1/
 curl -sI --resolve aigate.live:443:127.0.0.1 https://aigate.live/
-curl -sI http://127.0.0.1:8086/shop/
-curl -sI http://127.0.0.1:8090/mobile/
-curl -sI http://127.0.0.1:8095/admin/
 ```
 
 本机额外检查：
@@ -222,12 +221,9 @@ curl -sI http://127.0.0.1:8095/admin/
 ```powershell
 curl.exe -sI https://ai.lovemoney.live/
 curl.exe -sI https://aigate.live/
-curl.exe -sI http://dtch.yg2022.top:8086/shop/
-curl.exe -sI http://dtch.yg2022.top:8090/mobile/
-curl.exe -sI http://dtch.yg2022.top:8095/admin/
 ```
 
-LikeShop 三个地址必须仍返回可用 HTTP 响应。旧域 80/443 应返回到新域的 308；新域 HTTPS 应返回本站内容，而不是 LikeShop。使用 `-k` 的旧域探测只证明路由，不能证明证书有效；公开 HTTPS 仍需无忽略证书的检查和浏览器结果。
+旧域 80/443 应返回到新域的 308；新域 HTTPS 应返回本站内容。LikeShop（`dtch.yg2022.top` 的 `8086/8090/8095`）已于 2027-01-01 停用，不再作为验证项，未监听属于正常现状，无需再管。使用 `-k` 的旧域探测只证明路由，不能证明证书有效；公开 HTTPS 仍需无忽略证书的检查和浏览器结果。
 
 确认服务器没有采集进程或采集 schedule：
 
@@ -255,13 +251,7 @@ https://aigate.live/guide
 
 另从 `https://ai.lovemoney.live/llm-gateway?model=gpt` 进入，核对最终新域、路径和查询参数；直接打开新域不能替代兼容跳转验收。
 
-隔离检查：
-
-```text
-http://dtch.yg2022.top:8086/shop/
-http://dtch.yg2022.top:8090/mobile/
-http://dtch.yg2022.top:8095/admin/
-```
+原 LikeShop 隔离检查（`dtch.yg2022.top:8086/8090/8095`）已因 LikeShop 于 2027-01-01 停用而取消，后续无需访问或检查。
 
 ## 7. 端口
 
@@ -269,9 +259,7 @@ http://dtch.yg2022.top:8095/admin/
 |---|---|---|
 | 80 / 443 | AIGATE 新域及旧域兼容 Apache | 新域本站、旧域 308 |
 | 3101 | Node 回环 | 只绑 127.0.0.1 |
-| 8086 | LikeShop shop | 不得改动 |
-| 8090 | LikeShop mobile | 不得改动 |
-| 8095 | LikeShop admin | 不得改动 |
+| 8086 / 8090 / 8095 | 原 LikeShop（2027-01-01 已停用） | 无需检查、无需再管 |
 
 ## 8. 回滚与注意事项
 
@@ -298,7 +286,7 @@ http://dtch.yg2022.top:8095/admin/
 - 读取 `docs/CURRENT_STATUS.md`、采集 README、`catch.config` 和既有 QA。只运行 `check-config`、`list-sources`、`list-raw` 等只读检查；`enabled=false` 并不阻止显式手工采集/合并。
 - 通过本机 `.env` 对应连接记录 `@@global.max_allowed_packet`、`@@session.max_allowed_packet`。10 月 27 日页面 4,194,727 字节已超过 4 MiB 上限；**在耗时采集开始前**处理包大小，而不是全站抓完才发现无法写 raw。
 - 当前可采用本机临时运行值 64 MiB：仅在目标确认为本机且原值不足时，在该认证连接执行 `SET GLOBAL max_allowed_packet = 67108864`。记录原值；让后续采集使用新连接，并验证其 session 值。不要降低已有更高值，不改服务器或永久配置。操作成功或失败后恢复原 global 值并由新连接复核；恢复动作写在运维 `finally` 收尾中。
-- 提前检查 SSH、磁盘、本站/LikeShop 健康状态、公开表结构/InnoDB/主键/唯一键。记录服务器独有提交、相关子记录、非发布表和构建哈希，发现已有冲突尽早处理。**采集后仍要再检查新出现的 URL/slug 冲突**，早期基线不能代替最终预检。
+- 提前检查 SSH、磁盘、本站健康状态（LikeShop 8086/8090/8095 已停用不再检查）、公开表结构/InnoDB/主键/唯一键。记录服务器独有提交、相关子记录、非发布表和构建哈希，发现已有冲突尽早处理。**采集后仍要再检查新出现的 URL/slug 冲突**，早期基线不能代替最终预检。
 - 改了采集器时先运行采集测试；改了共享库再运行相应共享测试。正式数据导出前，针对最终数据执行有真实 TEMPORARY-table 回归的发布测试：`CARDNAV_DEPLOY_MYSQL_TEST=1` 加 `python -B -m unittest discover -s scripts/deploy/tests`。`scripts/collection/tests` 包含会连接本机真实库的 HTTP fixture、清理和快照重建，不能当作只读检查；如需运行，放在最终快照冻结前，并核对/清理本次测试残留。
 
 ### 9.2 单次分来源采集，逐批记录
@@ -350,7 +338,7 @@ python -B -m scripts.crawlee_collection merge-once --batch <verified-new-batch-i
 | 构建与环境 | 数据更新的 dist 哈希不变；远程 `.env` 保留；本机密码、raw、计量/审计不进入发布 SQL |
 | 浏览器 | 公开新域使用正常证书校验，列表数/刷新时间、详情、分页和实际入口结果正确；旧域路径/查询跳转及中英/390px 可用 |
 | 缓存 | 检查默认 URL；带新查询参数看到新数据仅证明该请求链路，不能据此称所有缓存已刷新。若仍旧，记录缓存头/时间并使用已批准的缓存管理能力处理，不改防护或编造已 purge |
-| 运行隔离 | 本站服务 active、正确 Host 的 HTTP 80 响应、LikeShop 三端口可用；无本站采集进程或 timer；`-k` 只作源站路由证据 |
+| 运行隔离 | 本站服务 active、正确 Host 的 HTTP 80/443 响应；无本站采集进程或 timer（原 LikeShop 8086/8090/8095 已于 2027-01-01 停用，不再作为验收项）；`-k` 只作源站路由证据 |
 | 收尾 | 最新数据库 gzip/站点 archive 各一份；只删本次暂存和本机 dump；临时包大小已恢复；连接关闭；无关改动和其他锁保留 |
 
 数据更新无需例行重跑全部前端构建。只对相关变更做必要测试；失败、修改或新风险出现才扩大/重跑。已有源站证书、canonical、完整备份恢复问题单列，不把数据同步称为这些问题已修复。完整发布脚本的退出 0 和自身探测也不能代替本节数据指纹及浏览器验收。

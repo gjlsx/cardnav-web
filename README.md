@@ -203,12 +203,12 @@ raw 已保存而解析失败时，优先保留审计页面、修复解析后走�
 
 ## 当前生产部署
 
-公开站点：[AIGATE](https://aigate.live/)。2026-09-03 已记录的发布验证显示，旧域 `ai.lovemoney.live` 以 308 转向新域并保留路径和查询。应用是回环 `127.0.0.1:3101` 上的 Astro standalone Node，Apache 80/443 提供网站和旧域跳转；数据库为服务器 MySQL/MariaDB `ailovemoney`。LikeShop 保持 `8086/8090/8095`。本次文档更新未重新验证在线状态。
+公开站点：[AIGATE](https://aigate.live/)。旧域 `ai.lovemoney.live` 以 308 转向新域并保留路径和查询。应用是回环 `127.0.0.1:3101` 上的 Astro standalone Node，Apache 80/443 提供网站和旧域跳转；数据库为服务器 MySQL/MariaDB `ailovemoney`。原同机 LikeShop（`dtch.yg2022.top`，`8086/8090/8095`）已于 2027-01-01 停用且不再维护，后续发布与验收无需再管。
 
 - 发布目录：`/www/wwwroot/ai.lovemoney.live`
 - 进程：`ai-lovemoney.service`（systemd，开机自启）
 - 数据导出/导入流程见 [MySQL 迁移说明](docs/mysql-migration.md)
-- 回滚位置：`/www/wwwroot/ai.lovemoney.live-backups`；按[发布与回滚指南](howtorunvpsnew.md)处理，先核对实际新旧域 vhost，不按旧文件名直接停站，不改 LikeShop 虚拟主机
+- 回滚位置：`/www/wwwroot/ai.lovemoney.live-backups`；按[发布与回滚指南](howtorunvpsnew.md)处理，先核对实际新旧域 vhost，不按旧文件名直接停站（原 LikeShop 已停用，无需再管其遗留配置）
 
 密码、SSH 密钥、数据库 dump 和服务器 `.env` 不写入本仓库。
 
